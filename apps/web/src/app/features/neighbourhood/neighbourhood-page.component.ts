@@ -6,14 +6,8 @@ import { DataFreshnessComponent } from '../../shared/components/data-freshness/d
 import { SourceLinkComponent } from '../../shared/components/source-link/source-link.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PersonalFitBuilderComponent } from '../../shared/components/personal-fit-builder/personal-fit-builder.component';
-import {
-  getNeighbourhoodOverview,
-  freshnessFixtures,
-} from '../../core/state/fixtures';
-import type {
-  NeighbourhoodOverview,
-  PersonalFitPreference,
-} from '../../models/neighbourhood.model';
+import { ApiService } from '../../core/api/api.service';
+import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
 
 @Component({
   selector: 'app-neighbourhood-page',
@@ -77,7 +71,7 @@ import type {
               [percentile]="data.percentiles['playgrounds'] * 100"
               [color]="'var(--spruce-600)'"
             >
-              <app-data-freshness [source]="freshness.sources[2]"/>
+              <app-data-freshness [source]="data.freshness.sources[2] || data.freshness.sources[0]"/>
             </app-metric-card>
             <app-metric-card
               [value]="data.amenities.accessiblePlaygrounds"
@@ -727,13 +721,15 @@ import type {
 })
 export class NeighbourhoodPageComponent {
   overview = signal<NeighbourhoodOverview | null>(null);
-  freshness = freshnessFixtures;
 
-  constructor(private route: ActivatedRoute) {
+  constructor(private route: ActivatedRoute, private api: ApiService) {
     this.route.paramMap.subscribe((params) => {
       const slug = params.get('slug');
       if (slug) {
-        this.overview.set(getNeighbourhoodOverview(slug));
+        this.api.getNeighbourhoodDetail(slug).subscribe({
+          next: (data) => this.overview.set(data),
+          error: () => this.overview.set(null),
+        });
       }
     });
   }
