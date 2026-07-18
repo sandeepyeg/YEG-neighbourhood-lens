@@ -19,11 +19,19 @@ builder.Host.UseSerilog((context, config) =>
           .WriteTo.Console());
 
 // —— Database
-builder.Services.AddDbContext<YegLensDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("YegLens"),
-        npgsql => npgsql.UseNetTopologySuite()
-                        .MigrationsAssembly("YegLens.Api")));
+if (builder.Configuration.GetValue<bool>("UseInMemoryDatabase"))
+{
+    builder.Services.AddDbContext<YegLensDbContext>(options =>
+        options.UseInMemoryDatabase("YegLensTestDb"));
+}
+else
+{
+    builder.Services.AddDbContext<YegLensDbContext>(options =>
+        options.UseNpgsql(
+            builder.Configuration.GetConnectionString("YegLens"),
+            npgsql => npgsql.UseNetTopologySuite()
+                            .MigrationsAssembly("YegLens.Api")));
+}
 
 // —— Redis
 var redisConnection = builder.Configuration.GetValue<string>("Redis:ConnectionString")
@@ -121,3 +129,5 @@ app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready");
 
 await app.RunAsync();
+
+public partial class Program { }
