@@ -13,7 +13,7 @@ env:
 jobs:
   dotnet-build:
     name: .NET Build & Test
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -23,10 +23,10 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
-        run: dotnet restore YegNeighbourhoodLens.sln
+        run: dotnet restore YegNeighbourhoodLens.slnx
 
       - name: Build
-        run: dotnet build YegNeighbourhoodLens.sln --configuration Release --no-restore
+        run: dotnet build YegNeighbourhoodLens.slnx --configuration Release --no-restore
 
       - name: Unit Tests
         run: dotnet test tests/YegLens.UnitTests --configuration Release --no-build
@@ -39,7 +39,7 @@ jobs:
 
   angular-build:
     name: Angular Build & Test
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: apps/web
@@ -67,7 +67,7 @@ jobs:
 
   docker-build:
     name: Docker ARM64 Build
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 

@@ -14,7 +14,7 @@ env:
 jobs:
   build-and-deploy:
     name: Build & Deploy
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -73,4 +73,4 @@ jobs:
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.repository_owner }} --password-stdin
             docker compose -f docker-compose.production.yml pull
             docker compose -f docker-compose.production.yml up -d --remove-orphans
-            docker compose -f docker-compose.production.yml exec -T api curl -f http://localhost:8080/health/ready || echo "Health check failed, rolling back..."
+            docker compose -f docker-compose.production.yml exec -T api curl -f http://localhost:8080/health/ready || (echo "Health check failed, rolling back..." && exit 1)
