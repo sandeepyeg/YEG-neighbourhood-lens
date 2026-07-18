@@ -18,4 +18,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\apps\api\YegLens.Api.csproj" />
+  </ItemGroup>
+
 </Project>
