@@ -37,8 +37,14 @@ public class ServiceRequestImporter : BaseImporter
             .Where(n => n.IsResidential)
             .ToDictionaryAsync(n => n.CityNeighbourhoodId, n => n.Id, cancellationToken);
 
+        var isDev = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
+        var pageCount = 0;
+
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken))
         {
+            pageCount++;
+            if (isDev && pageCount > 10) break;
+
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
             fetched += records.Count;
 

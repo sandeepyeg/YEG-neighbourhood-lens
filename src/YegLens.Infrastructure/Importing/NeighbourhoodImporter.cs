@@ -37,6 +37,9 @@ public class NeighbourhoodImporter : BaseImporter
 
         var geoJsonReader = new GeoJsonReader();
 
+        var existingMap = await _db.Neighbourhoods
+            .ToDictionaryAsync(n => n.CityNeighbourhoodId, n => n, cancellationToken);
+
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 2000, cancellationToken))
         {
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
@@ -70,10 +73,7 @@ public class NeighbourhoodImporter : BaseImporter
                     var centroid = geometry.Centroid;
                     var isResidential = true;
 
-                    var existing = await _db.Neighbourhoods
-                        .FirstOrDefaultAsync(n => n.CityNeighbourhoodId == cityId, cancellationToken);
-
-                    if (existing != null)
+                    if (existingMap.TryGetValue(cityId, out var existing))
                     {
                         existing.UpdateFromImport(name, slug, descriptiveName, description,
                             ward, district, geometry, areaSqKm, centroid.Y, centroid.X, metadata.Id);
@@ -84,6 +84,7 @@ public class NeighbourhoodImporter : BaseImporter
                         var neighbourhood = Neighbourhood.Create(cityId, name, slug, descriptiveName, description,
                             null, isResidential, ward, district, geometry, areaSqKm, centroid.Y, centroid.X, metadata.Id);
                         _db.Neighbourhoods.Add(neighbourhood);
+                        existingMap[cityId] = neighbourhood;
                         inserted++;
                     }
                 }

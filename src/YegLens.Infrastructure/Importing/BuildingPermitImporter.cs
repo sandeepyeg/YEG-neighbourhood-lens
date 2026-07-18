@@ -36,8 +36,18 @@ public class BuildingPermitImporter : BaseImporter
         var rejected = 0;
         var neighbourhoodPermitCounts = new Dictionary<Guid, int>();
 
+        var neighbourhoods = await _db.Neighbourhoods
+            .Where(n => n.IsResidential)
+            .ToDictionaryAsync(n => n.CityNeighbourhoodId, n => n.Id, cancellationToken);
+
+        var isDev = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
+        var pageCount = 0;
+
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken))
         {
+            pageCount++;
+            if (isDev && pageCount > 10) break;
+
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
             fetched += records.Count;
 
@@ -56,13 +66,11 @@ public class BuildingPermitImporter : BaseImporter
                         ? nn.GetString() : null;
                     if (nbhNumber == null) { rejected++; continue; }
 
-                    var nbh = await _db.Neighbourhoods
-                        .FirstOrDefaultAsync(n => n.CityNeighbourhoodId == nbhNumber, cancellationToken);
-                    if (nbh == null) continue;
+                    if (!neighbourhoods.TryGetValue(nbhNumber, out var nbhId)) continue;
 
-                    if (!neighbourhoodPermitCounts.ContainsKey(nbh.Id))
-                        neighbourhoodPermitCounts[nbh.Id] = 0;
-                    neighbourhoodPermitCounts[nbh.Id]++;
+                    if (!neighbourhoodPermitCounts.ContainsKey(nbhId))
+                        neighbourhoodPermitCounts[nbhId] = 0;
+                    neighbourhoodPermitCounts[nbhId]++;
                 }
                 catch { rejected++; }
             }
