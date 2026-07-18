@@ -102,6 +102,9 @@ public class HistoricalAssessmentImporter : BaseImporter
             }
         }
 
+        var existingAggregates = await _db.PropertyAssessmentAggregates
+            .ToDictionaryAsync(a => (a.NeighbourhoodId, a.AssessmentYear), cancellationToken);
+
         var inserted = 0;
         foreach (var (key, values) in valuesMap)
         {
@@ -124,10 +127,7 @@ public class HistoricalAssessmentImporter : BaseImporter
             var garageCount = garageMap.GetValueOrDefault(key, 0);
             var garagePct = (double)garageCount / values.Count * 100;
 
-            var existing = await _db.PropertyAssessmentAggregates
-                .FirstOrDefaultAsync(a => a.NeighbourhoodId == key.nbhId && a.AssessmentYear == key.year, cancellationToken);
-
-            if (existing == null)
+            if (!existingAggregates.ContainsKey((key.nbhId, key.year)))
             {
                 var aggregate = PropertyAssessmentAggregate.Create(
                     key.nbhId, key.year, values.Count, median,

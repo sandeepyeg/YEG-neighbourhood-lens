@@ -88,6 +88,13 @@ public class PropertyAssessmentImporter : BaseImporter
         }
 
         // Aggregate and persist
+        var currentYear = DateTime.UtcNow.Year;
+        var existing = await _db.PropertyAssessmentAggregates
+            .Where(a => a.AssessmentYear == currentYear)
+            .ToListAsync(cancellationToken);
+        _db.PropertyAssessmentAggregates.RemoveRange(existing);
+        await _db.SaveChangesAsync(cancellationToken);
+
         var inserted = 0;
         foreach (var (nbhId, values) in recordsByNbh)
         {
@@ -104,7 +111,7 @@ public class PropertyAssessmentImporter : BaseImporter
 
             var nbh = neighbourhoods[nbhId];
             var aggregate = PropertyAssessmentAggregate.Create(
-                nbh.Id, DateTime.UtcNow.Year, values.Count, median,
+                nbh.Id, currentYear, values.Count, median,
                 lowerQuartile, upperQuartile, null, garagePct,
                 null, null, null, fetched);
 
