@@ -1,0 +1,39 @@
+{
+  auto_https off
+}
+
+:80 {
+  redir https://{host}{uri} permanent
+}
+
+yeglens.sandeepbuilds.com {
+  # Security headers
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    X-XSS-Protection "1; mode=block"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  }
+
+  # Compression
+  encode gzip zstd
+
+  # API reverse proxy
+  handle /api/* {
+    reverse_proxy api:8080
+  }
+
+  # Health check
+  handle /health/* {
+    reverse_proxy api:8080
+  }
+
+  # Angular SPA
+  handle {
+    root * /usr/share/caddy
+    try_files {path} /index.html
+    file_server
+  }
+}

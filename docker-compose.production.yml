@@ -1,0 +1,147 @@
+x-builder: &builder
+  DOCKER_DEFAULT_PLATFORM: linux/arm64
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: yeglens-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  api:
+    image: ghcr.io/johal/yeglens-api:latest
+    container_name: yeglens-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__YegLens=${CONNECTIONSTRINGS__YEGLENS}
+      - Redis__ConnectionString=${REDIS_CONNECTION}
+      - RabbitMQ__Host=${RABBITMQ_HOST}
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - Socrata__AppToken=${SOCRATA_APP_TOKEN}
+      - Gemini__ApiKey=${GEMINI_API_KEY}
+      - Gemini__ModelName=${GEMINI_MODEL_NAME}
+      - CORS__AllowedOrigins=${CORS_ALLOWED_ORIGINS}
+      - UseFixtureData=${USE_FIXTURE_DATA}
+      - EnableAiSummaries=${ENABLE_AI_SUMMARIES}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+  worker:
+    image: ghcr.io/johal/yeglens-worker:latest
+    container_name: yeglens-worker
+    environment:
+      - DOTNET_ENVIRONMENT=Production
+      - ConnectionStrings__YegLens=${CONNECTIONSTRINGS__YEGLENS}
+      - Redis__ConnectionString=${REDIS_CONNECTION}
+      - RabbitMQ__Host=${RABBITMQ_HOST}
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - Socrata__AppToken=${SOCRATA_APP_TOKEN}
+      - Gemini__ApiKey=${GEMINI_API_KEY}
+      - Gemini__ModelName=${GEMINI_MODEL_NAME}
+      - UseFixtureData=${USE_FIXTURE_DATA}
+      - EnableAiSummaries=${ENABLE_AI_SUMMARIES}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: yeglens-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 3G
+
+  redis:
+    image: redis:7-alpine
+    container_name: yeglens-redis
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  rabbitmq:
+    image: rabbitmq:3-alpine
+    container_name: yeglens-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  caddy_data:
+  caddy_config:

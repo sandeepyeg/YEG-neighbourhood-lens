@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/apps/" />
+  <Folder Name="/apps/api/">
+    <Project Path="apps/api/YegLens.Api.csproj" />
+  </Folder>
+  <Folder Name="/apps/worker/">
+    <Project Path="apps/worker/YegLens.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/YegLens.Application/YegLens.Application.csproj" />
+    <Project Path="src/YegLens.Contracts/YegLens.Contracts.csproj" />
+    <Project Path="src/YegLens.Domain/YegLens.Domain.csproj" />
+    <Project Path="src/YegLens.Infrastructure/YegLens.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/YegLens.ArchitectureTests/YegLens.ArchitectureTests.csproj" />
+    <Project Path="tests/YegLens.DataQualityTests/YegLens.DataQualityTests.csproj" />
+    <Project Path="tests/YegLens.IntegrationTests/YegLens.IntegrationTests.csproj" />
+    <Project Path="tests/YegLens.UnitTests/YegLens.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+env:
+  DOTNET_VERSION: "10.0.x"
+  NODE_VERSION: "22"
+
+jobs:
+  dotnet-build:
+    name: .NET Build & Test
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        run: dotnet restore YegNeighbourhoodLens.sln
+
+      - name: Build
+        run: dotnet build YegNeighbourhoodLens.sln --configuration Release --no-restore
+
+      - name: Unit Tests
+        run: dotnet test tests/YegLens.UnitTests --configuration Release --no-build
+
+      - name: Architecture Tests
+        run: dotnet test tests/YegLens.ArchitectureTests --configuration Release --no-build
+
+      - name: Data Quality Tests
+        run: dotnet test tests/YegLens.DataQualityTests --configuration Release --no-build
+
+  angular-build:
+    name: Angular Build & Test
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npx ng lint
+
+      - name: Test
+        run: npx ng test --watch=false --browsers=ChromeHeadless
+
+      - name: Build
+        run: npx ng build --configuration production
+
+  docker-build:
+    name: Docker ARM64 Build
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build -f deployment/docker/Dockerfile.api -t yeglens-api:ci .
+        continue-on-error: true
+
+      - name: Build Worker image
+        run: docker build -f deployment/docker/Dockerfile.worker -t yeglens-worker:ci .
+        continue-on-error: true

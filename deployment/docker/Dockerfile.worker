@@ -1,0 +1,31 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY YegNeighbourhoodLens.sln ./
+COPY src/YegLens.Domain/YegLens.Domain.csproj src/YegLens.Domain/
+COPY src/YegLens.Application/YegLens.Application.csproj src/YegLens.Application/
+COPY src/YegLens.Infrastructure/YegLens.Infrastructure.csproj src/YegLens.Infrastructure/
+COPY src/YegLens.Contracts/YegLens.Contracts.csproj src/YegLens.Contracts/
+COPY apps/api/YegLens.Api.csproj apps/api/
+COPY apps/worker/YegLens.Worker.csproj apps/worker/
+
+RUN dotnet restore YegNeighbourhoodLens.sln
+
+COPY src/ src/
+COPY apps/worker/ apps/worker/
+
+RUN dotnet publish apps/worker/YegLens.Worker.csproj -c Release -o /app --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+
+RUN groupadd -r yeglens && useradd -r -g yeglens yeglens
+
+COPY --from=build /app ./
+
+USER yeglens
+
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
+  CMD pgrep -x dotnet || exit 1
+
+ENTRYPOINT ["dotnet", "YegLens.Worker.dll"]
