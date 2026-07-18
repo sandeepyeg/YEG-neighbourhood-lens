@@ -112,6 +112,11 @@ public class ImportWorker : BackgroundService
         "building_permits" => scope.ServiceProvider.GetRequiredService<BuildingPermitImporter>(),
         "traffic_disruptions" => scope.ServiceProvider.GetRequiredService<TrafficDisruptionImporter>(),
         "311_requests" => scope.ServiceProvider.GetRequiredService<ServiceRequestImporter>(),
+        "parks" => scope.ServiceProvider.GetRequiredService<ParkImporter>(),
+        "playgrounds" => scope.ServiceProvider.GetRequiredService<PlaygroundImporter>(),
+        "libraries" => scope.ServiceProvider.GetRequiredService<LibraryImporter>(),
+        "transit_stops" => scope.ServiceProvider.GetRequiredService<TransitStopImporter>(),
+        "schools" => scope.ServiceProvider.GetRequiredService<SchoolImporter>(),
         _ => null
     };
 }

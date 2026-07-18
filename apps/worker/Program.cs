@@ -52,6 +52,11 @@ try
     builder.Services.AddTransient<BuildingPermitImporter>();
     builder.Services.AddTransient<TrafficDisruptionImporter>();
     builder.Services.AddTransient<ServiceRequestImporter>();
+    builder.Services.AddTransient<ParkImporter>();
+    builder.Services.AddTransient<PlaygroundImporter>();
+    builder.Services.AddTransient<LibraryImporter>();
+    builder.Services.AddTransient<TransitStopImporter>();
+    builder.Services.AddTransient<SchoolImporter>();
     builder.Services.AddTransient<AggregationService>();
 
     // Worker

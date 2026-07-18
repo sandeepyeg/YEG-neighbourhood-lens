@@ -1,6 +1,8 @@
 using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Serilog;
+using YegLens.Api.Middleware;
 using YegLens.Application.Interfaces;
 using YegLens.Infrastructure.Caching;
 using YegLens.Infrastructure.Data;
@@ -38,10 +40,26 @@ builder.Services.AddSingleton<IMessageBus>(_ => new RabbitMqMessageBus(rabbitHos
 builder.Services.AddHttpClient<ISocrataClient, SocrataClient>();
 
 // —— Summary generator
-builder.Services.AddSingleton<INeighbourhoodSummaryGenerator, DeterministicNeighbourhoodSummaryGenerator>();
+var enableAi = builder.Configuration.GetValue<bool>("FeatureFlags:EnableAiSummaries");
+if (enableAi)
+{
+    builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));
+    builder.Services.AddHttpClient<GeminiSummaryGenerator>(client =>
+    {
+        client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+        var apiKey = builder.Configuration.GetValue<string>("Gemini:ApiKey");
+        client.DefaultRequestHeaders.Add("x-goog-api-key", apiKey);
+    });
+    builder.Services.AddSingleton<INeighbourhoodSummaryGenerator, GeminiSummaryGenerator>();
+}
+else
+{
+    builder.Services.AddSingleton<INeighbourhoodSummaryGenerator, DeterministicNeighbourhoodSummaryGenerator>();
+}
 
 // —— API
 builder.Services.AddControllers();
+builder.Services.AddProblemDetailsSupport();
 builder.Services.AddOpenApi();
 
 // —— Rate limiting
@@ -94,6 +112,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseProblemDetails();
 app.UseSerilogRequestLogging();
 app.UseCors();
 app.UseRateLimiter();

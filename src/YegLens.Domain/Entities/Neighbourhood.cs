@@ -1,3 +1,5 @@
+using NetTopologySuite.Geometries;
+
 namespace YegLens.Domain.Entities;
 
 public class Neighbourhood
@@ -12,6 +14,7 @@ public class Neighbourhood
     public bool IsResidential { get; private set; }
     public string? Ward { get; private set; }
     public string? District { get; private set; }
+    public MultiPolygon? Geometry { get; private set; }
     public string? GeometrySourceId { get; private set; }
     public DateOnly? GeometryEffectiveDate { get; private set; }
     public double AreaSqKm { get; private set; }
@@ -33,6 +36,7 @@ public class Neighbourhood
         bool isResidential,
         string? ward,
         string? district,
+        MultiPolygon geometry,
         double areaSqKm,
         double centroidLat,
         double centroidLng,
@@ -51,6 +55,7 @@ public class Neighbourhood
             IsResidential = isResidential,
             Ward = ward,
             District = district,
+            Geometry = geometry,
             AreaSqKm = areaSqKm,
             CentroidLat = centroidLat,
             CentroidLng = centroidLng,
@@ -68,6 +73,7 @@ public class Neighbourhood
         string? description,
         string? ward,
         string? district,
+        MultiPolygon geometry,
         double areaSqKm,
         double centroidLat,
         double centroidLng,
@@ -79,6 +85,7 @@ public class Neighbourhood
         Description = description;
         Ward = ward;
         District = district;
+        Geometry = geometry;
         AreaSqKm = areaSqKm;
         CentroidLat = centroidLat;
         CentroidLng = centroidLng;

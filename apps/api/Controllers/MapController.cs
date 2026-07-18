@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Features;
+using NetTopologySuite.IO;
 using YegLens.Infrastructure.Persistence;
 
 namespace YegLens.Api.Controllers;
@@ -19,7 +21,7 @@ public class MapController : ControllerBase
     public async Task<IActionResult> Neighbourhoods()
     {
         var neighbourhoods = await _db.Neighbourhoods
-            .Where(n => n.IsResidential)
+            .Where(n => n.IsResidential && n.Geometry != null)
             .Select(n => new
             {
                 id = n.Id.ToString(),
@@ -27,10 +29,30 @@ public class MapController : ControllerBase
                 name = n.Name,
                 ward = n.Ward,
                 centroidLat = n.CentroidLat,
-                centroidLng = n.CentroidLng
+                centroidLng = n.CentroidLng,
+                geometry = n.Geometry
             })
             .ToListAsync();
 
-        return Ok(new { type = "FeatureCollection", features = neighbourhoods.Select(n => new { type = "Feature", properties = n }).ToList() });
+        var writer = new GeoJsonWriter();
+        var features = neighbourhoods.Select(n =>
+        {
+            var feature = new Feature(n.geometry, new AttributesTable
+            {
+                { "id", n.id },
+                { "slug", n.slug },
+                { "name", n.name },
+                { "ward", n.ward },
+                { "centroidLat", n.centroidLat },
+                { "centroidLng", n.centroidLng }
+            });
+            return feature;
+        }).ToList();
+
+        var featureCollection = new FeatureCollection();
+        foreach (var f in features) featureCollection.Add(f);
+
+        var geoJson = writer.Write(featureCollection);
+        return Content(geoJson, "application/geo+json");
     }
 }

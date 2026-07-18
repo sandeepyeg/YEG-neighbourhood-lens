@@ -1,0 +1,61 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using YegLens.Application.Interfaces;
+using YegLens.Domain.Entities;
+using YegLens.Infrastructure.Persistence;
+
+namespace YegLens.Infrastructure.Importing;
+
+public class SchoolImporter : BaseImporter
+{
+    private readonly YegLensDbContext _db;
+
+    public SchoolImporter(ISocrataClient socrata, ILogger<SchoolImporter> logger,
+        IMessageBus messageBus, YegLensDbContext db)
+        : base(socrata, logger, messageBus)
+    {
+        _db = db;
+    }
+
+    public override string DatasetKey => "schools";
+
+    protected override async Task<(int, int, int, int)> ImportDataAsync(
+        SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
+    {
+        var neighbourhoods = await _db.Neighbourhoods.Where(n => n.IsResidential).ToListAsync(cancellationToken);
+        var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
+        foreach (var m in metrics) { m.SchoolsCount = 0; m.SchoolsNearbyCount = 0; }
+
+        var fetched = 0;
+        var rejected = 0;
+
+        await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 2000, cancellationToken))
+        {
+            var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
+            fetched += records.Count;
+            foreach (var record in records)
+            {
+                try
+                {
+                    var lat = record.TryGetProperty("latitude", out var la) ? la.GetDouble() : 0;
+                    var lng = record.TryGetProperty("longitude", out var lo) ? lo.GetDouble() : 0;
+                    if (lat == 0 && lng == 0) { rejected++; continue; }
+                    foreach (var nbh in neighbourhoods)
+                    {
+                        var dLat = (lat - nbh.CentroidLat) * 111.32;
+                        var dLng = (lng - nbh.CentroidLng) * 111.32 * Math.Cos(nbh.CentroidLat * Math.PI / 180);
+                        var dist = Math.Sqrt(dLat * dLat + dLng * dLng);
+                        var m = metrics.FirstOrDefault(x => x.NeighbourhoodId == nbh.Id);
+                        if (m == null) continue;
+                        if (dist < 1) m.SchoolsCount++;
+                        else if (dist < 3) m.SchoolsNearbyCount++;
+                    }
+                }
+                catch { rejected++; }
+            }
+        }
+        await _db.SaveChangesAsync(cancellationToken);
+        return (fetched, 0, metrics.Count, rejected);
+    }
+}

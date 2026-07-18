@@ -92,6 +92,22 @@ public class NeighbourhoodsController : ControllerBase
             .OrderByDescending(s => s.MetricsVersion)
             .FirstOrDefaultAsync(s => s.NeighbourhoodId == neighbourhood.Id);
 
+        var serviceRequests = await _db.ServiceRequestAggregates
+            .Where(sr => sr.NeighbourhoodId == neighbourhood.Id)
+            .GroupBy(sr => sr.ServiceCategory)
+            .Select(g => new
+            {
+                Category = g.Key,
+                TotalCount = g.Sum(sr => sr.RequestCount),
+                RequestsPerThousand = g.Average(sr => sr.RequestsPerThousandProperties)
+            })
+            .OrderByDescending(x => x.TotalCount)
+            .Take(5)
+            .Select(x => new ServiceRequestTrendDto(
+                x.Category, x.TotalCount,
+                Math.Round(x.RequestsPerThousand, 1), 0))
+            .ToListAsync();
+
         var detail = new NeighbourhoodDetail(
             neighbourhood.Id.ToString(),
             neighbourhood.CityNeighbourhoodId,
@@ -105,12 +121,12 @@ public class NeighbourhoodsController : ControllerBase
             MapHousing(assessment),
             MapAmenities(metrics),
             MapDevelopment(metrics),
-            new NeighbourhoodDisruptionsDto(new List<DisruptionItemDto>()),
-            new NeighbourhoodServiceRequestsDto(new List<ServiceRequestTrendDto>()),
+            MapDisruptions(metrics),
+            new NeighbourhoodServiceRequestsDto(serviceRequests),
             MapPercentiles(percentiles),
             MapSummary(summary));
 
-        return Ok(new ApiResponse<NeighbourhoodDetail>(detail, BuildMetadata()));
+        return Ok(new ApiResponse<NeighbourhoodDetail>(detail, await BuildMetadataFromDb()));
     }
 
     [HttpGet("{slug}/overview")]
@@ -156,7 +172,19 @@ public class NeighbourhoodsController : ControllerBase
             a.ApartmentPercentage,
             a.ResidentialPropertyCount,
             a.AssessmentYear,
-            new List<AssessmentTrendPointDto>());
+            new List<AssessmentTrendPointDto> { new AssessmentTrendPointDto(a.AssessmentYear, a.MedianAssessedValue) });
+    }
+
+    private static NeighbourhoodDisruptionsDto MapDisruptions(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null)
+            return new NeighbourhoodDisruptionsDto(new());
+        return new NeighbourhoodDisruptionsDto(new List<DisruptionItemDto>
+        {
+            new DisruptionItemDto("active-count", "Active Disruptions",
+                $"{m.ActiveDisruptionCount} active near this neighbourhood",
+                "Multiple", "Various", DateTime.UtcNow.AddDays(-7), null, "Active")
+        });
     }
 
     private static NeighbourhoodAmenitiesDto MapAmenities(NeighbourhoodCurrentMetric? m)

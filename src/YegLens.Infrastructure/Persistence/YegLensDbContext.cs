@@ -27,8 +27,10 @@ public class YegLensDbContext : DbContext
             e.HasIndex(n => n.CityNeighbourhoodId).IsUnique();
             e.HasIndex(n => n.Slug).IsUnique();
             e.HasIndex(n => n.IsResidential);
+            e.Property(n => n.Geometry).HasColumnType("geometry(MultiPolygon, 4326)");
             e.Property(n => n.Slug).HasMaxLength(200);
             e.Property(n => n.Name).HasMaxLength(200);
+            e.HasIndex(n => n.Geometry).HasMethod("GIST");
         });
 
         modelBuilder.Entity<DataSource>(e =>

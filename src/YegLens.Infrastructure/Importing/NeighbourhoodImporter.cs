@@ -76,13 +76,13 @@ public class NeighbourhoodImporter : BaseImporter
                     if (existing != null)
                     {
                         existing.UpdateFromImport(name, slug, descriptiveName, description,
-                            ward, district, areaSqKm, centroid.Y, centroid.X, metadata.Id);
+                            ward, district, geometry, areaSqKm, centroid.Y, centroid.X, metadata.Id);
                         updated++;
                     }
                     else
                     {
                         var neighbourhood = Neighbourhood.Create(cityId, name, slug, descriptiveName, description,
-                            null, isResidential, ward, district, areaSqKm, centroid.Y, centroid.X, metadata.Id);
+                            null, isResidential, ward, district, geometry, areaSqKm, centroid.Y, centroid.X, metadata.Id);
                         _db.Neighbourhoods.Add(neighbourhood);
                         inserted++;
                     }
