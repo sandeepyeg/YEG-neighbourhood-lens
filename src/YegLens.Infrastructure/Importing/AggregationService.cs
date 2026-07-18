@@ -28,23 +28,28 @@ public class AggregationService
             .Where(n => n.IsResidential)
             .ToListAsync(cancellationToken);
 
+        // Fetch all existing metrics and percentiles to avoid N+1 queries
+        var existingMetrics = await _db.NeighbourhoodCurrentMetrics
+            .ToDictionaryAsync(m => m.NeighbourhoodId, m => m, cancellationToken);
+
+        var existingPercentiles = await _db.NeighbourhoodPercentiles
+            .ToDictionaryAsync(p => p.NeighbourhoodId, p => p, cancellationToken);
+
         // Ensure metrics records exist
         foreach (var n in neighbourhoods)
         {
-            var existing = await _db.NeighbourhoodCurrentMetrics
-                .FirstOrDefaultAsync(m => m.NeighbourhoodId == n.Id, cancellationToken);
-
-            if (existing == null)
+            if (!existingMetrics.TryGetValue(n.Id, out var existing))
             {
-                _db.NeighbourhoodCurrentMetrics.Add(NeighbourhoodCurrentMetric.Create(n.Id));
+                var newMetric = NeighbourhoodCurrentMetric.Create(n.Id);
+                _db.NeighbourhoodCurrentMetrics.Add(newMetric);
+                existingMetrics[n.Id] = newMetric;
             }
 
-            var existingPercentile = await _db.NeighbourhoodPercentiles
-                .FirstOrDefaultAsync(p => p.NeighbourhoodId == n.Id, cancellationToken);
-
-            if (existingPercentile == null)
+            if (!existingPercentiles.TryGetValue(n.Id, out var existingPercentile))
             {
-                _db.NeighbourhoodPercentiles.Add(NeighbourhoodPercentile.Create(n.Id));
+                var newPercentile = NeighbourhoodPercentile.Create(n.Id);
+                _db.NeighbourhoodPercentiles.Add(newPercentile);
+                existingPercentiles[n.Id] = newPercentile;
             }
         }
 
@@ -62,25 +67,33 @@ public class AggregationService
         var parksValues = metrics.Select(m => (double)m.ParksCount).OrderBy(v => v).ToList();
         var playgroundsValues = metrics.Select(m => (double)m.PlaygroundsCount).OrderBy(v => v).ToList();
         var transitValues = metrics.Select(m => m.TransitStopsPerSqKm).OrderBy(v => v).ToList();
-        var assessmentValues = (await _db.PropertyAssessmentAggregates.ToListAsync(cancellationToken))
+
+        // Fetch all assessment aggregates once and group by NeighbourhoodId to get the latest year's assessment
+        var allAssessments = await _db.PropertyAssessmentAggregates.ToListAsync(cancellationToken);
+        var assessmentsByNbh = allAssessments
+            .GroupBy(a => a.NeighbourhoodId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(a => a.AssessmentYear).FirstOrDefault()
+            );
+
+        var assessmentValues = allAssessments
             .Select(a => (double)a.MedianAssessedValue).OrderBy(v => v).ToList();
-        var yearBuiltValues = (await _db.PropertyAssessmentAggregates.ToListAsync(cancellationToken))
+        var yearBuiltValues = allAssessments
             .Where(a => a.MedianYearBuilt.HasValue)
             .Select(a => (double)a.MedianYearBuilt!.Value).OrderBy(v => v).ToList();
+
         var buildingPermitValues = metrics.Select(m => (double)m.BuildingPermits12Months).OrderBy(v => v).ToList();
         var activeDisruptionsValues = metrics.Select(m => (double)m.ActiveDisruptionCount).OrderBy(v => v).ToList();
 
         foreach (var n in neighbourhoods)
         {
-            var metric = metrics.FirstOrDefault(m => m.NeighbourhoodId == n.Id);
-            var percentile = await _db.NeighbourhoodPercentiles
-                .FirstOrDefaultAsync(p => p.NeighbourhoodId == n.Id, cancellationToken);
+            existingMetrics.TryGetValue(n.Id, out var metric);
+            existingPercentiles.TryGetValue(n.Id, out var percentile);
 
             if (metric == null || percentile == null) continue;
 
-            var assessment = await _db.PropertyAssessmentAggregates
-                .OrderByDescending(a => a.AssessmentYear)
-                .FirstOrDefaultAsync(a => a.NeighbourhoodId == n.Id, cancellationToken);
+            assessmentsByNbh.TryGetValue(n.Id, out var assessment);
 
             percentile.ParksPercentile = PercentileRank(parksValues, metric.ParksCount);
             percentile.PlaygroundsPercentile = PercentileRank(playgroundsValues, metric.PlaygroundsCount);
