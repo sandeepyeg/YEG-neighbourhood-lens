@@ -1,0 +1,229 @@
+// Design tokens — Edmonton seasons + river valley palette
+:root {
+  // —— Colours
+  --ink-950: #08151c;
+  --ink-900: #10232c;
+  --ink-800: #1a3540;
+  --ink-700: #264a59;
+  --river-700: #006d77;
+  --river-500: #1a9eaa;
+  --river-300: #5cc4cd;
+  --river-100: #b3e7eb;
+  --sky-300: #9dd9e5;
+  --sky-100: #d4edf2;
+  --prairie-500: #e5a93d;
+  --prairie-300: #f4cf7a;
+  --prairie-100: #fcefc7;
+  --spruce-600: #34745c;
+  --spruce-400: #5a9e7c;
+  --spruce-200: #b3d9c5;
+  --coral-500: #e56b5d;
+  --coral-300: #f0a097;
+  --coral-100: #fadcd8;
+  --snow-50: #f7f8f4;
+  --stone-100: #e9ece7;
+  --stone-200: #d4dad3;
+  --stone-500: #737b79;
+  --stone-700: #4a514f;
+  --white: #ffffff;
+
+  //—— Semantic assignments
+  --color-primary: var(--river-500);
+  --color-primary-hover: var(--river-700);
+  --color-primary-light: var(--river-100);
+  --color-accent-transit: var(--river-500);
+  --color-accent-parks: var(--spruce-600);
+  --color-accent-development: var(--prairie-500);
+  --color-accent-disruption: var(--coral-500);
+  --color-accent-community: var(--sky-300);
+  --color-accent-neutral: var(--stone-500);
+
+  --color-bg: var(--snow-50);
+  --color-bg-surface: var(--white);
+  --color-bg-elevated: var(--white);
+  --color-bg-inverse: var(--ink-900);
+  --color-text: var(--ink-900);
+  --color-text-secondary: var(--stone-700);
+  --color-text-inverse: var(--snow-50);
+  --color-border: var(--stone-200);
+  --color-border-hover: var(--stone-500);
+
+  //—— Typography
+  --font-heading: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+
+  --leading-tight: 1.15;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  //—— Spacing
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  //—— Borders
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  //—— Shadows
+  --shadow-sm: 0 1px 2px rgba(8, 21, 28, 0.06);
+  --shadow-md: 0 4px 12px rgba(8, 21, 28, 0.08);
+  --shadow-lg: 0 8px 24px rgba(8, 21, 28, 0.12);
+  --shadow-xl: 0 16px 48px rgba(8, 21, 28, 0.16);
+
+  //—— Layout
+  --header-height: 64px;
+  --sidebar-width: 420px;
+  --container-max: 1280px;
+  --container-padding: var(--space-6);
+
+  //—— Transitions
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --duration-slow: 500ms;
+}
+
+//—— Base elements
+html {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: var(--leading-normal);
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-heading);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  margin: 0;
+}
+
+h1 { font-size: var(--text-5xl); letter-spacing: -0.02em; }
+h2 { font-size: var(--text-4xl); letter-spacing: -0.01em; }
+h3 { font-size: var(--text-2xl); }
+h4 { font-size: var(--text-xl); }
+
+p { margin: 0; line-height: var(--leading-relaxed); }
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+// Button base
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-full);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  border: none;
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &-primary {
+    background: var(--color-primary);
+    color: var(--white);
+    &:hover {
+      background: var(--color-primary-hover);
+      text-decoration: none;
+    }
+  }
+
+  &-secondary {
+    background: var(--color-bg-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    &:hover {
+      border-color: var(--color-text);
+      text-decoration: none;
+    }
+  }
+
+  &-ghost {
+    background: transparent;
+    color: var(--color-text-secondary);
+    &:hover {
+      background: var(--stone-100);
+      text-decoration: none;
+    }
+  }
+
+  &-lg {
+    padding: var(--space-4) var(--space-8);
+    font-size: var(--text-base);
+  }
+}
+
+// Container
+.container {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 var(--container-padding);
+}
+
+// Visually hidden (screen reader only)
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+// Reduce motion
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
