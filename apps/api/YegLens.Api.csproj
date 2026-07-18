@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\YegLens.Infrastructure\YegLens.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\YegLens.Contracts\YegLens.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

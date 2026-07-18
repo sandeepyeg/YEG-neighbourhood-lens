@@ -60,4 +60,30 @@ public class Neighbourhood
             UpdatedUtc = utcNow
         };
     }
+
+    public void UpdateFromImport(
+        string name,
+        string slug,
+        string? descriptiveName,
+        string? description,
+        string? ward,
+        string? district,
+        double areaSqKm,
+        double centroidLat,
+        double centroidLng,
+        string geometrySourceId)
+    {
+        Name = name;
+        Slug = slug;
+        DescriptiveName = descriptiveName;
+        Description = description;
+        Ward = ward;
+        District = district;
+        AreaSqKm = areaSqKm;
+        CentroidLat = centroidLat;
+        CentroidLng = centroidLng;
+        GeometrySourceId = geometrySourceId;
+        GeometryVersion++;
+        UpdatedUtc = DateTime.UtcNow;
+    }
 }
