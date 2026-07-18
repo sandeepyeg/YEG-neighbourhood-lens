@@ -84,9 +84,11 @@ public class NeighbourhoodsController : ControllerBase
         var percentiles = await _db.NeighbourhoodPercentiles
             .FirstOrDefaultAsync(p => p.NeighbourhoodId == neighbourhood.Id);
 
-        var assessment = await _db.PropertyAssessmentAggregates
-            .OrderByDescending(a => a.AssessmentYear)
-            .FirstOrDefaultAsync(a => a.NeighbourhoodId == neighbourhood.Id);
+        var assessments = await _db.PropertyAssessmentAggregates
+            .Where(a => a.NeighbourhoodId == neighbourhood.Id)
+            .OrderBy(a => a.AssessmentYear)
+            .ToListAsync();
+        var assessment = assessments.LastOrDefault();
 
         var summary = await _db.NeighbourhoodSummaries
             .OrderByDescending(s => s.MetricsVersion)
@@ -118,7 +120,7 @@ public class NeighbourhoodsController : ControllerBase
             neighbourhood.IsResidential,
             neighbourhood.Description ?? "",
             neighbourhood.AreaSqKm,
-            MapHousing(assessment),
+            MapHousing(assessments, assessment),
             MapAmenities(metrics),
             MapDevelopment(metrics),
             MapDisruptions(metrics),
@@ -156,7 +158,7 @@ public class NeighbourhoodsController : ControllerBase
             BuildMetadata()));
     }
 
-    private static NeighbourhoodHousingDto MapHousing(PropertyAssessmentAggregate? a)
+    private static NeighbourhoodHousingDto MapHousing(List<PropertyAssessmentAggregate> list, PropertyAssessmentAggregate? a)
     {
         if (a == null)
             return new NeighbourhoodHousingDto(0, 0, 0, null, null, null, null, null, 0, 0, new());
@@ -172,7 +174,7 @@ public class NeighbourhoodsController : ControllerBase
             a.ApartmentPercentage,
             a.ResidentialPropertyCount,
             a.AssessmentYear,
-            new List<AssessmentTrendPointDto> { new AssessmentTrendPointDto(a.AssessmentYear, a.MedianAssessedValue) });
+            list.Select(x => new AssessmentTrendPointDto(x.AssessmentYear, x.MedianAssessedValue)).ToList());
     }
 
     private static NeighbourhoodDisruptionsDto MapDisruptions(NeighbourhoodCurrentMetric? m)

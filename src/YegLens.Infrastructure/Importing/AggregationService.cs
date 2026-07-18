@@ -64,6 +64,11 @@ public class AggregationService
         var transitValues = metrics.Select(m => m.TransitStopsPerSqKm).OrderBy(v => v).ToList();
         var assessmentValues = (await _db.PropertyAssessmentAggregates.ToListAsync(cancellationToken))
             .Select(a => (double)a.MedianAssessedValue).OrderBy(v => v).ToList();
+        var yearBuiltValues = (await _db.PropertyAssessmentAggregates.ToListAsync(cancellationToken))
+            .Where(a => a.MedianYearBuilt.HasValue)
+            .Select(a => (double)a.MedianYearBuilt!.Value).OrderBy(v => v).ToList();
+        var buildingPermitValues = metrics.Select(m => (double)m.BuildingPermits12Months).OrderBy(v => v).ToList();
+        var activeDisruptionsValues = metrics.Select(m => (double)m.ActiveDisruptionCount).OrderBy(v => v).ToList();
 
         foreach (var n in neighbourhoods)
         {
@@ -82,9 +87,10 @@ public class AggregationService
             percentile.TransitStopsPerSqKmPercentile = PercentileRank(transitValues, metric.TransitStopsPerSqKm);
             percentile.MedianAssessedValuePercentile = assessment != null
                 ? PercentileRank(assessmentValues, (double)assessment.MedianAssessedValue) : 0.5;
-            percentile.MedianYearBuiltPercentile = 0.5; // Placeholder
-            percentile.BuildingPermits12MonthsPercentile = 0.5;
-            percentile.ActiveDisruptionsPercentile = 0.5;
+            percentile.MedianYearBuiltPercentile = assessment != null && assessment.MedianYearBuilt.HasValue
+                ? PercentileRank(yearBuiltValues, (double)assessment.MedianYearBuilt.Value) : 0.5;
+            percentile.BuildingPermits12MonthsPercentile = PercentileRank(buildingPermitValues, metric.BuildingPermits12Months);
+            percentile.ActiveDisruptionsPercentile = PercentileRank(activeDisruptionsValues, metric.ActiveDisruptionCount);
             percentile.CalculatedUtc = DateTime.UtcNow;
 
             await _messageBus.PublishAsync(

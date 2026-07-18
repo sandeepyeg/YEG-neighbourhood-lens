@@ -117,6 +117,8 @@ public class ImportWorker : BackgroundService
         "libraries" => scope.ServiceProvider.GetRequiredService<LibraryImporter>(),
         "transit_stops" => scope.ServiceProvider.GetRequiredService<TransitStopImporter>(),
         "schools" => scope.ServiceProvider.GetRequiredService<SchoolImporter>(),
+        "development_permits" => scope.ServiceProvider.GetRequiredService<DevelopmentPermitImporter>(),
+        "historical_assessments" => scope.ServiceProvider.GetRequiredService<HistoricalAssessmentImporter>(),
         _ => null
     };
 }

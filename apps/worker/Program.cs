@@ -57,6 +57,8 @@ try
     builder.Services.AddTransient<LibraryImporter>();
     builder.Services.AddTransient<TransitStopImporter>();
     builder.Services.AddTransient<SchoolImporter>();
+    builder.Services.AddTransient<DevelopmentPermitImporter>();
+    builder.Services.AddTransient<HistoricalAssessmentImporter>();
     builder.Services.AddTransient<AggregationService>();
 
     // Worker
