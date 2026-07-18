@@ -397,18 +397,47 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
     .hero-facts {
       display: flex;
-      gap: var(--space-8);
+      gap: var(--space-4);
       flex-wrap: wrap;
       margin-bottom: var(--space-8);
     }
     .hero-fact {
       display: flex;
       flex-direction: column;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid var(--color-border);
+      padding: var(--space-3) var(--space-5);
+      border-radius: var(--radius-md);
+      backdrop-filter: blur(8px);
+      min-width: 140px;
+      transition: all var(--duration-fast) var(--ease-out);
+      position: relative;
+      overflow: hidden;
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--stone-500);
+      }
+      &:nth-child(1)::before { background: var(--color-primary); }
+      &:nth-child(2)::before { background: var(--color-text-secondary); }
+      &:nth-child(3)::before { background: var(--color-accent-parks); }
+      &:nth-child(4)::before { background: var(--color-accent-transit); }
+      &:nth-child(5)::before { background: var(--color-accent-development); }
+      &:hover {
+        transform: translateY(-2px);
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: var(--shadow-md);
+      }
     }
     .fact-value {
       font-family: var(--font-mono);
-      font-size: var(--text-2xl);
+      font-size: var(--text-xl);
       font-weight: var(--weight-bold);
+      color: var(--color-text);
     }
     .fact-label {
       font-size: var(--text-xs);
@@ -443,10 +472,17 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: var(--space-8);
+    }
+    .housing-chart, .housing-type {
       background: var(--color-bg-surface);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-xl);
       padding: var(--space-8);
+      box-shadow: var(--shadow-sm);
+      h3 {
+        font-size: var(--text-lg);
+        margin-bottom: var(--space-6);
+      }
     }
     .trend-bars {
       display: flex;
@@ -467,9 +503,15 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
     .trend-bar {
       width: 48px;
-      background: var(--color-primary);
+      background: linear-gradient(to top, var(--color-primary-light), var(--color-primary));
       border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-      transition: height var(--duration-normal) var(--ease-out);
+      transition: all var(--duration-normal) var(--ease-out);
+      cursor: pointer;
+      &:hover {
+        filter: brightness(1.05);
+        box-shadow: 0 0 12px var(--color-primary-light);
+        transform: scaleX(1.05);
+      }
     }
     .trend-year {
       font-size: var(--text-xs);
@@ -494,7 +536,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
     .type-fill {
       height: 100%;
-      background: var(--spruce-600);
+      background: linear-gradient(to right, var(--spruce-400), var(--spruce-600));
       border-radius: var(--radius-full);
       transition: width var(--duration-slow) var(--ease-out);
     }

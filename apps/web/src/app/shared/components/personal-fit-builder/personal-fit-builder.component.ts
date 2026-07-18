@@ -45,12 +45,14 @@ const PREFERENCES: PreferenceControl[] = [
         }
       </div>
 
-      <div class="fit-result">
+      <div class="fit-result animate-fade-in">
+        <div class="fit-badge-container">
+          <span class="fit-badge" [class]="fitBadgeClass()">{{ fitBadgeText() }}</span>
+        </div>
         <div class="fit-score">
-          <span class="fit-number">{{ personalFitScore() }}</span>
+          <span class="fit-number" [style.color]="fitColor()">{{ personalFitScore() }}</span>
           <span class="fit-label">/ 100</span>
         </div>
-        <p class="fit-name">Your fit: {{ personalFitScore() }}/100</p>
         <p class="fit-based">Based only on the priorities you selected</p>
         <p class="fit-disclaimer">This is a personal preference match, not a neighbourhood-quality rating.</p>
 
@@ -115,9 +117,41 @@ const PREFERENCES: PreferenceControl[] = [
       color: var(--color-primary);
     }
     .pref-slider {
+      -webkit-appearance: none;
       width: 100%;
-      height: 6px;
-      accent-color: var(--color-primary);
+      height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--stone-200);
+      outline: none;
+      transition: background 0.3s;
+      &::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--color-primary);
+        cursor: pointer;
+        transition: transform 0.1s;
+        border: 2px solid var(--white);
+        box-shadow: var(--shadow-sm);
+        &:hover {
+          transform: scale(1.15);
+        }
+      }
+      &::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--color-primary);
+        cursor: pointer;
+        transition: transform 0.1s;
+        border: 2px solid var(--white);
+        box-shadow: var(--shadow-sm);
+        &:hover {
+          transform: scale(1.15);
+        }
+      }
     }
     .pref-hint {
       font-size: var(--text-xs);
@@ -125,11 +159,45 @@ const PREFERENCES: PreferenceControl[] = [
     }
 
     .fit-result {
-      background: var(--color-bg-inverse);
+      background: var(--ink-900);
+      border: 1px solid var(--color-border);
       border-radius: var(--radius-xl);
       padding: var(--space-8);
       text-align: center;
       color: var(--color-text-inverse);
+      box-shadow: var(--shadow-md);
+    }
+    .fit-badge-container {
+      margin-bottom: var(--space-3);
+    }
+    .fit-badge {
+      display: inline-block;
+      font-size: var(--text-xs);
+      font-weight: var(--weight-bold);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: var(--space-1) var(--space-3);
+      border-radius: var(--radius-full);
+      &.badge-emerald {
+        background: rgba(52, 116, 92, 0.15);
+        color: var(--spruce-400);
+        border: 1px solid rgba(52, 116, 92, 0.3);
+      }
+      &.badge-teal {
+        background: rgba(26, 158, 170, 0.15);
+        color: var(--color-primary);
+        border: 1px solid rgba(26, 158, 170, 0.3);
+      }
+      &.badge-gold {
+        background: rgba(229, 169, 61, 0.15);
+        color: var(--prairie-300);
+        border: 1px solid rgba(229, 169, 61, 0.3);
+      }
+      &.badge-coral {
+        background: rgba(229, 107, 93, 0.15);
+        color: var(--coral-300);
+        border: 1px solid rgba(229, 107, 93, 0.3);
+      }
     }
     .fit-score {
       display: flex;
@@ -312,5 +380,29 @@ export class PersonalFitBuilderComponent {
           contribution,
         };
       });
+  });
+
+  fitBadgeClass = computed(() => {
+    const score = this.personalFitScore();
+    if (score >= 85) return 'badge-emerald';
+    if (score >= 70) return 'badge-teal';
+    if (score >= 50) return 'badge-gold';
+    return 'badge-coral';
+  });
+
+  fitBadgeText = computed(() => {
+    const score = this.personalFitScore();
+    if (score >= 85) return 'Excellent Match';
+    if (score >= 70) return 'Good Match';
+    if (score >= 50) return 'Moderate Match';
+    return 'Weak Match';
+  });
+
+  fitColor = computed(() => {
+    const score = this.personalFitScore();
+    if (score >= 85) return 'var(--spruce-400)';
+    if (score >= 70) return 'var(--color-primary)';
+    if (score >= 50) return 'var(--prairie-300)';
+    return 'var(--coral-300)';
   });
 }

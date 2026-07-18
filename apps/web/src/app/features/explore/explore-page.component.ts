@@ -9,18 +9,27 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
   selector: 'app-explore-page',
   imports: [FormsModule, RouterLink, NeighbourhoodMapComponent],
   template: `
+    <div class="mobile-tabs-bar">
+      <button class="tab-btn" [class.active]="mobileView() === 'map'" (click)="setMobileView('map')" aria-label="Show Map View">
+        🗺️ Map
+      </button>
+      <button class="tab-btn" [class.active]="mobileView() === 'list'" (click)="setMobileView('list')" aria-label="Show List & Details View">
+        📋 List & Details
+      </button>
+    </div>
+
     <div class="explore-layout">
-      <div class="explore-map">
+      <div class="explore-map" [class.mobile-hidden]="mobileView() === 'list'">
         <app-neighbourhood-map
           [selectedSlug]="selectedNeighbourhood()?.slug ?? null"
           (neighbourhoodClick)="selectNeighbourhood($event)"
         />
       </div>
-      <aside class="explore-panel">
+      <aside class="explore-panel" [class.mobile-hidden]="mobileView() === 'map'">
         <div class="search-section">
           <input
             type="text"
-            class="search-input"
+            class="search-input focus-ring"
             placeholder="Search neighbourhoods..."
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
@@ -30,19 +39,24 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
         <div class="results-list">
           @for (n of filteredNeighbourhoods(); track n.slug) {
             <button
-              class="result-card"
+              class="result-card focus-ring"
               [class.selected]="selectedNeighbourhood()?.slug === n.slug"
               (click)="selectNeighbourhood(n.slug)"
             >
-              <div class="result-name">{{ n.name }}</div>
-              <div class="result-ward">{{ n.ward }}</div>
+              <div class="result-card-inner">
+                <div class="result-name">{{ n.name }}</div>
+                <div class="result-badge">{{ n.ward }}</div>
+              </div>
             </button>
           } @empty {
-            <p class="no-results">No neighbourhoods found</p>
+            <div class="no-results">
+              <span class="no-results-icon">🔍</span>
+              <p>No neighbourhoods found matching "{{ searchQuery() }}"</p>
+            </div>
           }
         </div>
         @if (selectedNeighbourhood(); as n) {
-          <div class="preview-section">
+          <div class="preview-section animate-slide-up">
             <h2 class="preview-name">{{ n.name }}</h2>
             <div class="preview-metrics">
               @if (overview(); as ov) {
@@ -52,7 +66,7 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
                 </div>
                 <div class="preview-metric">
                   <span class="preview-label">Median year built</span>
-                  <span class="preview-value">{{ ov.housing.medianYearBuilt }}</span>
+                  <span class="preview-value">{{ ov.housing.medianYearBuilt || '—' }}</span>
                 </div>
                 <div class="preview-metric">
                   <span class="preview-label">Parks</span>
@@ -64,10 +78,12 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
                 </div>
                 <div class="preview-metric">
                   <span class="preview-label">Active disruptions</span>
-                  <span class="preview-value" [style.color]="ov.development.buildingPermits12Months > 80 ? 'var(--prairie-500)' : 'var(--spruce-600)'">
+                  <span class="preview-value" [style.color]="ov.disruptions.length > 0 ? 'var(--coral-500)' : 'var(--spruce-600)'">
                     {{ ov.disruptions.length }}
                   </span>
                 </div>
+              } @else {
+                <div class="preview-loading">Loading metrics...</div>
               }
             </div>
             <div class="preview-actions">
@@ -80,24 +96,208 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
     </div>
   `,
   styles: [`
-    .explore-layout { display: flex; height: calc(100vh - var(--header-height)); overflow: hidden; }
-    .explore-map { flex: 1; min-width: 0; }
-    .explore-panel { width: var(--sidebar-width); flex-shrink: 0; border-left: 1px solid var(--color-border); background: var(--color-bg-surface); display: flex; flex-direction: column; overflow: hidden; }
-    .search-section { padding: var(--space-4); border-bottom: 1px solid var(--color-border); }
-    .search-input { width: 100%; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-full); font-family: var(--font-body); font-size: var(--text-sm); background: var(--color-bg); outline: none; box-sizing: border-box; &:focus { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-light); } }
-    .results-list { flex: 1; overflow-y: auto; padding: var(--space-3); }
-    .result-card { width: 100%; text-align: left; padding: var(--space-4); background: transparent; border: 1px solid transparent; border-radius: var(--radius-md); cursor: pointer; font-family: var(--font-body); &:hover { background: var(--stone-100); } &.selected { background: var(--color-primary-light); border-color: var(--color-primary); } }
-    .result-name { font-weight: var(--weight-medium); font-size: var(--text-sm); margin-bottom: var(--space-1); }
-    .result-ward { font-size: var(--text-xs); color: var(--color-text-secondary); }
-    .no-results { text-align: center; padding: var(--space-8); color: var(--color-text-secondary); font-size: var(--text-sm); }
-    .preview-section { border-top: 2px solid var(--color-border); padding: var(--space-6); background: var(--color-bg); }
-    .preview-name { font-size: var(--text-xl); margin-bottom: var(--space-4); }
-    .preview-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-6); }
-    .preview-metric { display: flex; flex-direction: column; gap: var(--space-1); }
-    .preview-label { font-size: var(--text-xs); color: var(--color-text-secondary); }
-    .preview-value { font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-semibold); }
-    .preview-actions { display: flex; flex-direction: column; gap: var(--space-2); }
-    @media (max-width: 768px) { .explore-layout { flex-direction: column; } .explore-map { height: 50vh; } .explore-panel { width: 100%; height: 50vh; } }
+    .mobile-tabs-bar {
+      display: none;
+      background: var(--color-bg-surface);
+      border-bottom: 1px solid var(--color-border);
+      height: 48px;
+    }
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: var(--font-body);
+      font-weight: var(--weight-medium);
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      transition: all var(--duration-fast) var(--ease-out);
+      &.active {
+        color: var(--color-primary);
+        border-bottom: 2px solid var(--color-primary);
+        font-weight: var(--weight-semibold);
+      }
+    }
+    .explore-layout {
+      display: flex;
+      height: calc(100vh - var(--header-height));
+      overflow: hidden;
+    }
+    .explore-map {
+      flex: 1;
+      min-width: 0;
+      transition: all var(--duration-normal) var(--ease-out);
+    }
+    .explore-panel {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      border-left: 1px solid var(--color-border);
+      background: var(--color-bg-surface);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: -4px 0 24px rgba(8, 21, 28, 0.03);
+    }
+    .search-section {
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .search-input {
+      width: 100%;
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-full);
+      font-family: var(--font-body);
+      font-size: var(--text-sm);
+      background: var(--color-bg);
+      box-sizing: border-box;
+      transition: all var(--duration-fast) var(--ease-out);
+      &:focus {
+        border-color: var(--color-primary);
+        background: var(--color-bg-surface);
+      }
+    }
+    .results-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+    .result-card {
+      width: 100%;
+      text-align: left;
+      padding: var(--space-3) var(--space-4);
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-family: var(--font-body);
+      transition: all var(--duration-fast) var(--ease-out);
+      &:hover {
+        border-color: var(--color-border-hover);
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-sm);
+      }
+      &.selected {
+        background: var(--color-primary-light);
+        border-color: var(--color-primary);
+        box-shadow: 0 4px 12px rgba(26, 158, 170, 0.08);
+        .result-badge {
+          background: var(--white);
+          color: var(--color-primary-hover);
+        }
+      }
+    }
+    .result-card-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .result-name {
+      font-weight: var(--weight-medium);
+      font-size: var(--text-sm);
+      color: var(--color-text);
+    }
+    .result-badge {
+      font-size: var(--text-xs);
+      color: var(--color-text-secondary);
+      background: var(--stone-100);
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-full);
+      font-weight: var(--weight-medium);
+      transition: all var(--duration-fast) var(--ease-out);
+    }
+    .no-results {
+      text-align: center;
+      padding: var(--space-12) var(--space-4);
+      color: var(--color-text-secondary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .no-results-icon {
+      font-size: 2rem;
+    }
+    .preview-section {
+      border-top: 1px solid var(--color-border);
+      padding: var(--space-6);
+      background: var(--color-bg-surface);
+      box-shadow: 0 -4px 20px rgba(8, 21, 28, 0.03);
+    }
+    .preview-name {
+      font-size: var(--text-xl);
+      margin-bottom: var(--space-4);
+      font-family: var(--font-heading);
+      font-weight: var(--weight-bold);
+    }
+    .preview-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3);
+      margin-bottom: var(--space-6);
+    }
+    .preview-metric {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      background: var(--snow-50);
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+    }
+    .preview-label {
+      font-size: var(--text-xs);
+      color: var(--color-text-secondary);
+      font-weight: var(--weight-medium);
+    }
+    .preview-value {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-semibold);
+      color: var(--color-text);
+    }
+    .preview-loading {
+      grid-column: span 2;
+      text-align: center;
+      padding: var(--space-4);
+      color: var(--stone-500);
+      font-size: var(--text-sm);
+    }
+    .preview-actions {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    @media (max-width: 768px) {
+      .mobile-tabs-bar {
+        display: flex;
+      }
+      .explore-layout {
+        height: calc(100vh - var(--header-height) - 48px);
+      }
+      .explore-map {
+        height: 100%;
+        &.mobile-hidden {
+          display: none;
+        }
+      }
+      .explore-panel {
+        width: 100%;
+        height: 100%;
+        border-left: none;
+        &.mobile-hidden {
+          display: none;
+        }
+      }
+    }
   `]
 })
 export class ExplorePageComponent implements OnInit {
@@ -105,6 +305,7 @@ export class ExplorePageComponent implements OnInit {
   selectedSlug = signal<string | null>(null);
   neighbourhoods = signal<Neighbourhood[]>([]);
   overview = signal<any>(null);
+  mobileView = signal<'map' | 'list'>('map');
 
   constructor(private api: ApiService) {}
 
@@ -129,9 +330,15 @@ export class ExplorePageComponent implements OnInit {
 
   selectNeighbourhood(slug: string): void {
     this.selectedSlug.set(slug);
+    this.mobileView.set('list');
+    this.overview.set(null); // Clear previous metrics to trigger loading state
     this.api.getNeighbourhoodDetail(slug).subscribe({
       next: (data: any) => this.overview.set(data),
     });
+  }
+
+  setMobileView(view: 'map' | 'list'): void {
+    this.mobileView.set(view);
   }
 
   formatCurrency(value: number | undefined): string {
