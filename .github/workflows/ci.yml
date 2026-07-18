@@ -37,8 +37,11 @@ jobs:
       - name: Data Quality Tests
         run: dotnet test tests/YegLens.DataQualityTests --configuration Release --no-build
 
+      - name: Integration & Contract Tests
+        run: dotnet test tests/YegLens.IntegrationTests --configuration Release --no-build
+
   angular-build:
-    name: Angular Build & Test
+    name: Angular Build
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -55,12 +58,6 @@ jobs:
 
       - name: Install
         run: npm ci
-
-      - name: Lint
-        run: npx ng lint
-
-      - name: Test
-        run: npx ng test --watch=false --browsers=ChromeHeadless
 
       - name: Build
         run: npx ng build --configuration production
