@@ -37,7 +37,8 @@ public class ServiceRequestImporter : BaseImporter
             .Where(n => n.IsResidential)
             .ToDictionaryAsync(n => n.CityNeighbourhoodId, n => n.Id, cancellationToken);
 
-        var isDev = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
+        var env = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
+        var isDev = env.Equals("Development", StringComparison.OrdinalIgnoreCase);
         var pageCount = 0;
 
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken))
