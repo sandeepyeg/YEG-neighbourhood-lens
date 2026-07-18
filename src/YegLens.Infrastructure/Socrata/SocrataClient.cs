@@ -54,7 +54,8 @@ public class SocrataClient : ISocrataClient
             _logger.LogDebug("Fetching {Url}", url);
 
             var response = await _http.GetStringAsync(url, cancellationToken);
-            if (string.IsNullOrWhiteSpace(response) || response == "[]")
+            var trimmed = response.Trim();
+            if (string.IsNullOrWhiteSpace(trimmed) || trimmed == "[]")
                 yield break;
 
             yield return response;
