@@ -212,4 +212,17 @@ public class NeighbourhoodsController : ControllerBase
     private static ResponseMetadata BuildMetadata() => new(
         DateTime.UtcNow,
         new List<SourceInfoDto>());
+
+    private async Task<ResponseMetadata> BuildMetadataFromDb()
+    {
+        var sources = await _db.DataSources
+            .Select(d => new SourceInfoDto(
+                d.DisplayName,
+                d.SocrataDatasetId,
+                d.LastSourceModifiedUtc ?? DateTime.MinValue,
+                d.LastSuccessfulImportUtc ?? DateTime.MinValue))
+            .ToListAsync();
+
+        return new ResponseMetadata(DateTime.UtcNow, sources);
+    }
 }
