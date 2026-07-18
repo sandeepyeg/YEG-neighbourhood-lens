@@ -51,7 +51,8 @@ public class ImportWorker : BackgroundService
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<YegLensDbContext>();
 
-        var sources = await db.DataSources.Where(d => d.Enabled).ToListAsync(ct);
+        var sourcesList = await db.DataSources.Where(d => d.Enabled).ToListAsync(ct);
+        var sources = sourcesList.OrderBy(s => s.Key == "neighbourhoods" ? 0 : 1).ToList();
 
         foreach (var source in sources)
         {
@@ -79,7 +80,8 @@ public class ImportWorker : BackgroundService
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<YegLensDbContext>();
 
-        var sources = await db.DataSources.Where(d => d.Enabled).ToListAsync(ct);
+        var sourcesList = await db.DataSources.Where(d => d.Enabled).ToListAsync(ct);
+        var sources = sourcesList.OrderBy(s => s.Key == "neighbourhoods" ? 0 : 1).ToList();
 
         foreach (var source in sources)
         {

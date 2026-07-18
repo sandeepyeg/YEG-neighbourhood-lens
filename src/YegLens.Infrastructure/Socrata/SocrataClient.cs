@@ -13,7 +13,7 @@ public class SocrataClient : ISocrataClient
     private static readonly JsonSerializerOptions SocrataJsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
     public SocrataClient(HttpClient http, ILogger<SocrataClient> logger)
