@@ -18,6 +18,8 @@ public class NaturalizedAreaImporter : BaseImporter
 
     public override string DatasetKey => "naturalized_areas";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
@@ -48,12 +50,14 @@ public class NaturalizedAreaImporter : BaseImporter
                     var geom = feature.Geometry as MultiPolygon
                         ?? new MultiPolygon(new[] { (Polygon)feature.Geometry });
 
-                    var recordId = feature.Attributes["objectid"]?.ToString() ?? Guid.NewGuid().ToString();
+                    var recordId = AttributeValue(feature.Attributes, "objectid")
+                        ?? AttributeValue(feature.Attributes, "id")
+                        ?? Guid.NewGuid().ToString();
                     var area = geom.Area;
 
                     _db.NaturalizedAreas.Add(NaturalizedArea.Create(
                         recordId, geom, null, area,
-                        attributesJson: JsonSerializer.Serialize(feature.Attributes)));
+                        attributesJson: JsonSerializer.Serialize(ToDictionary(feature.Attributes))));
                     inserted++;
                     fetched++;
 
@@ -87,4 +91,18 @@ public class NaturalizedAreaImporter : BaseImporter
         await _db.SaveChangesAsync(cancellationToken);
         return (fetched, inserted, updated, rejected);
     }
+
+    private static Dictionary<string, object?> ToDictionary(NetTopologySuite.Features.IAttributesTable attributes)
+    {
+        var values = new Dictionary<string, object?>();
+        foreach (var name in attributes.GetNames())
+        {
+            values[name] = attributes[name];
+        }
+
+        return values;
+    }
+
+    private static string? AttributeValue(NetTopologySuite.Features.IAttributesTable attributes, string name) =>
+        attributes.Exists(name) ? attributes[name]?.ToString() : null;
 }

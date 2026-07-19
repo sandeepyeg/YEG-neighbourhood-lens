@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using YegLens.Infrastructure.Data;
 using YegLens.Infrastructure.Importing;
 using YegLens.Infrastructure.Persistence;
 
@@ -49,14 +50,28 @@ public class ImportWorker : BackgroundService
     [
         "neighbourhoods",
         "current_assessments",
+        "historical_assessments",
         "parks",
         "playgrounds",
         "libraries",
         "schools",
         "transit_stops",
         "lrt_stations",
+        "bike_routes",
         "building_permits",
         "development_permits",
+        "traffic_disruptions",
+        "311_requests",
+        "recreation_facilities",
+        "community_league_halls",
+        "spray_parks",
+        "outdoor_pools",
+        "sports_fields",
+        "tennis_courts",
+        "city_trees",
+        "naturalized_areas",
+        "public_washrooms",
+        "pet_licenses",
     ];
 
     private static readonly IReadOnlyDictionary<string, int> InitialUiDataSourceRank =
@@ -147,6 +162,8 @@ public class ImportWorker : BackgroundService
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<YegLensDbContext>();
 
+        await SyncDataSourceDefinitionsAsync(db, ct);
+
         var sources = await db.DataSources
             .Where(d => d.Enabled)
             .ToListAsync(ct);
@@ -167,7 +184,7 @@ public class ImportWorker : BackgroundService
         if (neighbourhoodSource != null)
         {
             await RunImportAsync(scope, db, neighbourhoodSource, ct);
-            await aggregation.RebuildAllAsync(ct);
+            await aggregation.RebuildAllAsync(generateSummaries: false, cancellationToken: ct);
         }
 
         foreach (var source in initialSources.Where(s => s.Key != "neighbourhoods"))
@@ -176,7 +193,7 @@ public class ImportWorker : BackgroundService
         }
 
         // Publish usable first-page metrics before large secondary imports continue.
-        await aggregation.RebuildAllAsync(ct);
+        await aggregation.RebuildAllAsync(generateSummaries: true, cancellationToken: ct);
 
         foreach (var source in remainingSources)
         {
@@ -184,7 +201,39 @@ public class ImportWorker : BackgroundService
         }
 
         // Re-run aggregation after all imports.
-        await aggregation.RebuildAllAsync(ct);
+        await aggregation.RebuildAllAsync(generateSummaries: false, cancellationToken: ct);
+    }
+
+    private static async Task SyncDataSourceDefinitionsAsync(YegLensDbContext db, CancellationToken ct)
+    {
+        var registryEntries = DatasetRegistry.Entries.ToDictionary(entry => entry.Key, StringComparer.OrdinalIgnoreCase);
+        var registryKeys = registryEntries.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var sources = await db.DataSources.ToListAsync(ct);
+
+        var changed = false;
+        foreach (var source in sources.Where(source => registryEntries.ContainsKey(source.Key)))
+        {
+            changed |= source.SyncDefinitionFrom(registryEntries[source.Key]);
+        }
+
+        foreach (var source in sources.Where(source => !registryKeys.Contains(source.Key) && source.Enabled))
+        {
+            source.Disable("Source removed from dataset registry");
+            changed = true;
+        }
+
+        var existingKeys = sources.Select(source => source.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missingSources = DatasetRegistry.Entries
+            .Where(entry => !existingKeys.Contains(entry.Key))
+            .ToList();
+        if (missingSources.Count > 0)
+        {
+            db.DataSources.AddRange(missingSources);
+            changed = true;
+        }
+
+        if (changed)
+            await db.SaveChangesAsync(ct);
     }
 
     private async Task RunScheduledImportsAsync(DateTime now, CancellationToken ct)
@@ -206,7 +255,7 @@ public class ImportWorker : BackgroundService
 
         // Re-run aggregation after imports
         var aggregation = scope.ServiceProvider.GetRequiredService<AggregationService>();
-        await aggregation.RebuildAllAsync(ct);
+        await aggregation.RebuildAllAsync(generateSummaries: true, cancellationToken: ct);
     }
 
     private async Task RunImportAsync(
@@ -220,15 +269,32 @@ public class ImportWorker : BackgroundService
 
         try
         {
-            await importer.ImportAsync(source, ct);
-            await db.SaveChangesAsync(ct);
-            _logger.LogInformation("Import {Key} succeeded", source.Key);
+            var result = await importer.ImportAsync(source, ct);
+            if (result.IsSuccess)
+            {
+                await db.SaveChangesAsync(ct);
+                _logger.LogInformation("Import {Key} succeeded", source.Key);
+            }
+            else
+            {
+                db.ChangeTracker.Clear();
+                var failedSource = await db.DataSources.FirstAsync(s => s.Id == source.Id, ct);
+                failedSource.MarkImportFailed(result.ErrorMessage ?? "Import failed");
+                await db.SaveChangesAsync(ct);
+                _logger.LogWarning("Import {Key} finished with failure status: {Error}", source.Key, result.ErrorMessage);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Import {Key} failed", source.Key);
             try
             {
+                db.ChangeTracker.Clear();
+                var failedSource = await db.DataSources.FirstOrDefaultAsync(s => s.Id == source.Id, ct);
+                if (failedSource == null)
+                    return;
+
+                failedSource.MarkImportFailed(ex.Message);
                 await db.SaveChangesAsync(ct);
             }
             catch (Exception dbEx)

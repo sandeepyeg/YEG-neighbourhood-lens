@@ -21,9 +21,7 @@ public class PetLicenseImporter : BaseImporter
     {
         var neighbourhoods = await _db.Neighbourhoods.Where(n => n.IsResidential).ToListAsync(cancellationToken);
 
-        // Delete previous snapshots
-        var prevSnapshots = await _db.NeighbourhoodPetSnapshots.ToListAsync(cancellationToken);
-        foreach (var s in prevSnapshots) _db.NeighbourhoodPetSnapshots.Remove(s);
+        await _db.NeighbourhoodPetSnapshots.ExecuteDeleteAsync(cancellationToken);
 
         var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
         foreach (var m in metrics)
@@ -36,6 +34,8 @@ public class PetLicenseImporter : BaseImporter
 
         var fetched = 0; var inserted = 0; var updated = 0; var rejected = 0;
         var snapshotDate = DateTime.UtcNow.Date;
+        var petCounts = new Dictionary<(Guid NeighbourhoodId, string PetType), int>();
+        var sourceRecordCounts = new Dictionary<(Guid NeighbourhoodId, string PetType), int>();
 
         // Get residential property counts from latest assessment aggregates
         var latestAssessments = await _db.PropertyAssessmentAggregates
@@ -70,13 +70,11 @@ public class PetLicenseImporter : BaseImporter
                         _ => "Other"
                     };
 
+                    var key = (nbh.Id, normalizedType);
+                    petCounts[key] = petCounts.GetValueOrDefault(key) + count;
+                    sourceRecordCounts[key] = sourceRecordCounts.GetValueOrDefault(key) + 1;
+
                     latestAssessments.TryGetValue(nbh.Id, out var propCount);
-
-                    var snapshot = NeighbourhoodPetSnapshot.Create(
-                        nbh.Id, snapshotDate, normalizedType, count, propCount, fetched);
-                    _db.NeighbourhoodPetSnapshots.Add(snapshot);
-                    inserted++;
-
                     var metric = metrics.FirstOrDefault(m => m.NeighbourhoodId == nbh.Id);
                     if (metric == null) continue;
 
@@ -96,6 +94,20 @@ public class PetLicenseImporter : BaseImporter
                 }
                 catch { rejected++; }
             }
+        }
+
+        foreach (var (key, count) in petCounts)
+        {
+            latestAssessments.TryGetValue(key.NeighbourhoodId, out var propCount);
+            var snapshot = NeighbourhoodPetSnapshot.Create(
+                key.NeighbourhoodId,
+                snapshotDate,
+                key.PetType,
+                count,
+                propCount,
+                sourceRecordCounts.GetValueOrDefault(key));
+            _db.NeighbourhoodPetSnapshots.Add(snapshot);
+            inserted++;
         }
 
         await _db.SaveChangesAsync(cancellationToken);

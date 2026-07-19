@@ -22,9 +22,9 @@ public class DeterministicNeighbourhoodSummaryGenerator : INeighbourhoodSummaryG
             tradeoffs.Add($"Limited park access with {input.Amenities.Parks} parks");
 
         if (input.Housing.MedianYearBuilt >= 2010)
-            strengths.Add($"Newer housing stock — median build year {input.Housing.MedianYearBuilt}");
-        else if (input.Housing.MedianYearBuilt < 1980)
-            tradeoffs.Add($"Older housing stock — median build year {input.Housing.MedianYearBuilt}");
+            strengths.Add($"Newer housing stock - median build year {input.Housing.MedianYearBuilt}");
+        else if (input.Housing.MedianYearBuilt > 0 && input.Housing.MedianYearBuilt < 1980)
+            tradeoffs.Add($"Older housing stock - median build year {input.Housing.MedianYearBuilt}");
 
         if (input.Development.Trend == "increasing")
             strengths.Add("Development activity is increasing — the neighbourhood continues to grow");
@@ -55,8 +55,10 @@ public class DeterministicNeighbourhoodSummaryGenerator : INeighbourhoodSummaryG
             parts.Add("newer");
         else if (input.Housing.MedianYearBuilt >= 1980)
             parts.Add("established");
-        else
+        else if (input.Housing.MedianYearBuilt > 0)
             parts.Add("mature");
+        else
+            parts.Add("residential");
 
         parts.Add("Edmonton neighbourhood with");
 

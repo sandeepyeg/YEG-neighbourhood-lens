@@ -93,21 +93,45 @@ public class NeighbourhoodsController : ControllerBase
             .OrderByDescending(s => s.MetricsVersion)
             .FirstOrDefaultAsync(s => s.NeighbourhoodId == neighbourhood.Id);
 
-        var serviceRequests = await _db.ServiceRequestAggregates
+        var allServiceRequestRows = await _db.ServiceRequestAggregates
+            .AsNoTracking()
+            .ToListAsync();
+        var cityAverageByCategory = allServiceRequestRows
+            .GroupBy(sr => new { sr.NeighbourhoodId, ServiceCategory = NormalizeServiceCategory(sr.ServiceCategory) })
+            .Select(g =>
+            {
+                var propertyCount = g.Max(sr => sr.ResidentialPropertyCount);
+                return new
+                {
+                    g.Key.ServiceCategory,
+                    RequestsPerThousand = propertyCount > 0
+                        ? (double)g.Sum(sr => sr.RequestCount) / propertyCount * 1000
+                        : 0
+                };
+            })
+            .GroupBy(x => x.ServiceCategory)
+            .ToDictionary(
+                g => g.Key,
+                g => Math.Round(g.Average(x => x.RequestsPerThousand), 1));
+
+        var serviceRequests = allServiceRequestRows
             .Where(sr => sr.NeighbourhoodId == neighbourhood.Id)
-            .GroupBy(sr => sr.ServiceCategory)
+            .GroupBy(sr => NormalizeServiceCategory(sr.ServiceCategory))
             .Select(g => new
             {
                 Category = g.Key,
                 TotalCount = g.Sum(sr => sr.RequestCount),
-                RequestsPerThousand = g.Average(sr => sr.RequestsPerThousandProperties)
+                RequestsPerThousand = g.Max(sr => sr.ResidentialPropertyCount) > 0
+                    ? (double)g.Sum(sr => sr.RequestCount) / g.Max(sr => sr.ResidentialPropertyCount) * 1000
+                    : 0
             })
             .OrderByDescending(x => x.TotalCount)
             .Take(5)
             .Select(x => new ServiceRequestTrendDto(
                 x.Category, x.TotalCount,
-                Math.Round(x.RequestsPerThousand, 1), 0))
-            .ToListAsync();
+                Math.Round(x.RequestsPerThousand, 1),
+                cityAverageByCategory.GetValueOrDefault(x.Category)))
+            .ToList();
 
         var detail = new NeighbourhoodDetail(
             neighbourhood.Id.ToString(),
@@ -409,7 +433,18 @@ public class NeighbourhoodsController : ControllerBase
     }
 
     private static List<string> SplitList(string input) =>
-        string.IsNullOrWhiteSpace(input) ? new() : input.Split("|||").ToList();
+        string.IsNullOrWhiteSpace(input)
+            ? new()
+            : input.Split("|||")
+                .Where(value => !ContainsUnknownNumericFact(value))
+                .ToList();
+
+    private static bool ContainsUnknownNumericFact(string value) =>
+        value.Contains("year 0", StringComparison.OrdinalIgnoreCase) ||
+        value.Contains("$0", StringComparison.OrdinalIgnoreCase);
+
+    private static string NormalizeServiceCategory(string category) =>
+        string.Join(" ", category.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private static RecreationDto? MapRecreation(NeighbourhoodCurrentMetric? m)
     {
@@ -478,7 +513,7 @@ public class NeighbourhoodsController : ControllerBase
     private async Task<ResponseMetadata> BuildMetadataFromDb()
     {
         var sources = await _db.DataSources
-            .Where(d => d.LastSuccessfulImportUtc.HasValue)
+            .Where(d => d.Status == DataSourceStatus.Active && d.LastSuccessfulImportUtc.HasValue)
             .Select(d => new SourceInfoDto(
                 d.DisplayName,
                 d.SocrataDatasetId,

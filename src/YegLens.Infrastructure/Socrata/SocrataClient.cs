@@ -65,7 +65,6 @@ public class SocrataClient : ISocrataClient
             var queryString = HttpUtility.ParseQueryString(string.Empty);
             queryString["$limit"] = pageSize.ToString();
             queryString["$offset"] = offset.ToString();
-            queryString["$order"] = ":id";
 
             if (!string.IsNullOrWhiteSpace(query))
             {
@@ -74,6 +73,11 @@ public class SocrataClient : ISocrataClient
                 {
                     queryString[key!] = filters[key];
                 }
+            }
+
+            if (string.IsNullOrWhiteSpace(queryString["$select"]))
+            {
+                queryString["$order"] = ":id";
             }
 
             var url = $"resource/{datasetId}.json?{queryString}";

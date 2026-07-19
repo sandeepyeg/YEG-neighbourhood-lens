@@ -11,16 +11,22 @@ public class AggregationService
 {
     private readonly YegLensDbContext _db;
     private readonly IMessageBus _messageBus;
+    private readonly INeighbourhoodSummaryGenerator _summaryGenerator;
     private readonly ILogger<AggregationService> _logger;
 
-    public AggregationService(YegLensDbContext db, IMessageBus messageBus, ILogger<AggregationService> logger)
+    public AggregationService(
+        YegLensDbContext db,
+        IMessageBus messageBus,
+        INeighbourhoodSummaryGenerator summaryGenerator,
+        ILogger<AggregationService> logger)
     {
         _db = db;
         _messageBus = messageBus;
+        _summaryGenerator = summaryGenerator;
         _logger = logger;
     }
 
-    public async Task RebuildAllAsync(CancellationToken cancellationToken)
+    public async Task RebuildAllAsync(bool generateSummaries, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Starting metric recalculation");
 
@@ -132,8 +138,83 @@ public class AggregationService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        if (generateSummaries)
+        {
+            await GenerateMissingSummariesAsync(
+                neighbourhoods,
+                existingMetrics,
+                assessmentsByNbh,
+                cancellationToken);
+        }
+
         _logger.LogInformation("Metric recalculation complete for {Count} neighbourhoods", neighbourhoods.Count);
     }
+
+    private async Task GenerateMissingSummariesAsync(
+        List<Neighbourhood> neighbourhoods,
+        Dictionary<Guid, NeighbourhoodCurrentMetric> metricsByNeighbourhood,
+        Dictionary<Guid, PropertyAssessmentAggregate?> assessmentsByNeighbourhood,
+        CancellationToken cancellationToken)
+    {
+        var existingSummaries = await _db.NeighbourhoodSummaries
+            .ToListAsync(cancellationToken);
+        var existingAiSummaryKeys = existingSummaries
+            .Where(summary => summary.IsAiGenerated)
+            .Select(summary => (summary.NeighbourhoodId, summary.MetricsVersion))
+            .ToHashSet();
+
+        foreach (var neighbourhood in neighbourhoods)
+        {
+            if (!metricsByNeighbourhood.TryGetValue(neighbourhood.Id, out var metric))
+                continue;
+
+            if (existingAiSummaryKeys.Contains((neighbourhood.Id, metric.MetricsVersion)))
+                continue;
+
+            var staleDeterministicSummaries = existingSummaries
+                .Where(summary =>
+                    summary.NeighbourhoodId == neighbourhood.Id &&
+                    summary.MetricsVersion == metric.MetricsVersion &&
+                    !summary.IsAiGenerated);
+            _db.NeighbourhoodSummaries.RemoveRange(staleDeterministicSummaries);
+
+            assessmentsByNeighbourhood.TryGetValue(neighbourhood.Id, out var assessment);
+            var input = new NeighbourhoodSummaryInput(
+                neighbourhood.Name,
+                DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                new HousingInput(
+                    assessment?.MedianAssessedValue ?? 0,
+                    assessment?.MedianYearBuilt ?? 0),
+                new AmenitiesInput(
+                    metric.ParksCount,
+                    metric.PlaygroundsCount,
+                    metric.AccessiblePlaygroundsCount,
+                    metric.TransitStopsPerSqKm),
+                new DevelopmentInput(
+                    metric.BuildingPermits12Months,
+                    "stable"),
+                new DisruptionsInput(metric.ActiveDisruptionCount),
+                new List<ServiceRequestInput>());
+
+            var result = await _summaryGenerator.GenerateAsync(input, cancellationToken);
+            _db.NeighbourhoodSummaries.Add(NeighbourhoodSummary.Create(
+                neighbourhood.Id,
+                metric.MetricsVersion,
+                result.Overview,
+                JoinList(result.Strengths),
+                JoinList(result.Tradeoffs),
+                JoinList(result.RecentChanges),
+                JoinList(result.VerificationItems),
+                result.DataLimitations,
+                result.IsAiGenerated));
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static string JoinList(IEnumerable<string> values) =>
+        string.Join("|||", values.Where(value => !string.IsNullOrWhiteSpace(value)));
 
     private static double PercentileRank(List<double> sorted, double value)
     {

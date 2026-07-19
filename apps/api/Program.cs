@@ -135,14 +135,30 @@ using (var scope = app.Services.CreateScope())
     }
 
     Npgsql.NpgsqlConnection.ClearAllPools();
-    var existingKeys = await db.DataSources
-        .Select(source => source.Key)
+    var registryEntries = DatasetRegistry.Entries.ToDictionary(entry => entry.Key, StringComparer.OrdinalIgnoreCase);
+    var registryKeys = registryEntries.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var existingSources = await db.DataSources
         .ToListAsync();
+    var updatedSources = 0;
+    foreach (var source in existingSources.Where(source => registryEntries.ContainsKey(source.Key)))
+    {
+        if (source.SyncDefinitionFrom(registryEntries[source.Key]))
+            updatedSources++;
+    }
+
+    var retiredSources = 0;
+    foreach (var source in existingSources.Where(source => !registryKeys.Contains(source.Key) && source.Enabled))
+    {
+        source.Disable("Source removed from dataset registry");
+        retiredSources++;
+    }
+
+    var existingKeys = existingSources.Select(source => source.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
     var missingSources = DatasetRegistry.Entries
         .Where(entry => !existingKeys.Contains(entry.Key))
         .ToList();
 
-    if (missingSources.Count > 0)
+    if (missingSources.Count > 0 || retiredSources > 0 || updatedSources > 0)
     {
         db.DataSources.AddRange(missingSources);
         await db.SaveChangesAsync();

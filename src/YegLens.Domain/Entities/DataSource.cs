@@ -83,6 +83,45 @@ public class DataSource
             SchemaFingerprint = schemaFingerprint;
         UpdatedUtc = DateTime.UtcNow;
     }
+
+    public void Disable(string reason)
+    {
+        Enabled = false;
+        Status = DataSourceStatus.Disabled;
+        FailureMessage = reason;
+        UpdatedUtc = DateTime.UtcNow;
+    }
+
+    public bool SyncDefinitionFrom(DataSource definition)
+    {
+        var changed = false;
+        if (DisplayName != definition.DisplayName) { DisplayName = definition.DisplayName; changed = true; }
+        if (SocrataDatasetId != definition.SocrataDatasetId)
+        {
+            SocrataDatasetId = definition.SocrataDatasetId;
+            SourceUrl = definition.SourceUrl;
+            SchemaFingerprint = null;
+            LastSuccessfulImportUtc = null;
+            LastSourceModifiedUtc = null;
+            changed = true;
+        }
+        if (Category != definition.Category) { Category = definition.Category; changed = true; }
+        if (ExpectedGeometryType != definition.ExpectedGeometryType) { ExpectedGeometryType = definition.ExpectedGeometryType; changed = true; }
+        if (ExpectedUpdateFrequency != definition.ExpectedUpdateFrequency) { ExpectedUpdateFrequency = definition.ExpectedUpdateFrequency; changed = true; }
+
+        if (!Enabled)
+        {
+            Enabled = true;
+            Status = DataSourceStatus.Pending;
+            FailureMessage = null;
+            changed = true;
+        }
+
+        if (changed)
+            UpdatedUtc = DateTime.UtcNow;
+
+        return changed;
+    }
 }
 
 public enum DataSourceStatus

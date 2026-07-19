@@ -34,23 +34,23 @@ public class HistoricalAssessmentImporter : BaseImporter
             n => n.Name.ToLowerInvariant().Trim(),
             n => n.Id);
 
-        // Grouping key: (NeighbourhoodId, Year) -> list of values / list of yearbuilts / garage count
-        var valuesMap = new Dictionary<(Guid nbhId, int year), List<decimal>>();
-        var yearBuiltMap = new Dictionary<(Guid nbhId, int year), List<int>>();
-        var garageMap = new Dictionary<(Guid nbhId, int year), int>();
+        var rows = new Dictionary<(Guid nbhId, int year), HistoricalAssessmentRow>();
 
         var fetched = 0;
         var rejected = 0;
 
         var limitEnv = Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS");
-        var limitImports = limitEnv != null && limitEnv.Equals("true", StringComparison.OrdinalIgnoreCase);
-        var query = limitImports ? "$where=assessment_year >= '2023'" : null;
+        var limitImports = limitEnv == null || limitEnv.Equals("true", StringComparison.OrdinalIgnoreCase);
+        var query =
+            "$select=neighbourhood_name, assessment_year, median(assessed_value) as median_value, " +
+            "median(year_built) as median_year_built, count(*) as record_count" +
+            (limitImports ? "&$where=assessment_year >= 2023" : "") +
+            "&$group=neighbourhood_name, assessment_year";
 
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 10000, cancellationToken, query))
         {
 
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
-            fetched += records.Count;
 
             foreach (var record in records)
             {
@@ -67,34 +67,22 @@ public class HistoricalAssessmentImporter : BaseImporter
                         ? yr.GetString() : null;
                     if (yearStr == null || !int.TryParse(yearStr, out var year)) { rejected++; continue; }
 
-                    var valStr = record.TryGetProperty("assessed_value", out var v)
+                    var valStr = record.TryGetProperty("median_value", out var v)
                         ? v.GetString() : null;
                     if (valStr == null || !decimal.TryParse(valStr.Replace(",", "").Replace("$", ""), out var val)) { rejected++; continue; }
 
-                    var key = (nbhId, year);
+                    int? medianYearBuilt = null;
+                    var ybStr = record.TryGetProperty("median_year_built", out var yb) ? yb.GetString() : null;
+                    if (!string.IsNullOrWhiteSpace(ybStr) && int.TryParse(ybStr, out var yearBuilt))
+                        medianYearBuilt = yearBuilt;
 
-                    if (!valuesMap.ContainsKey(key)) valuesMap[key] = new();
-                    valuesMap[key].Add(val);
+                    var recordCount = 0;
+                    var countStr = record.TryGetProperty("record_count", out var count) ? count.GetString() : null;
+                    if (!string.IsNullOrWhiteSpace(countStr) && int.TryParse(countStr, out var parsedCount))
+                        recordCount = parsedCount;
 
-                    // Year Built
-                    if (record.TryGetProperty("year_built", out var yb) && yb.ValueKind != JsonValueKind.Null)
-                    {
-                        var ybStr = yb.GetString();
-                        if (ybStr != null && int.TryParse(ybStr, out var yearBuilt))
-                        {
-                            if (!yearBuiltMap.ContainsKey(key)) yearBuiltMap[key] = new();
-                            yearBuiltMap[key].Add(yearBuilt);
-                        }
-                    }
-
-                    // Garage
-                    if (record.TryGetProperty("garage", out var grg) && grg.ValueKind != JsonValueKind.Null)
-                    {
-                        if (grg.GetString() == "Y")
-                        {
-                            garageMap[key] = garageMap.GetValueOrDefault(key, 0) + 1;
-                        }
-                    }
+                    rows[(nbhId, year)] = new HistoricalAssessmentRow(val, medianYearBuilt, recordCount);
+                    fetched += recordCount;
                 }
                 catch { rejected++; }
             }
@@ -104,49 +92,37 @@ public class HistoricalAssessmentImporter : BaseImporter
             .ToDictionaryAsync(a => (a.NeighbourhoodId, a.AssessmentYear), cancellationToken);
 
         var inserted = 0;
-        foreach (var (key, values) in valuesMap)
+        var updated = 0;
+        foreach (var (key, row) in rows)
         {
-            if (values.Count == 0) continue;
-
-            var sorted = values.OrderBy(v => v).ToList();
-            var median = sorted.Count % 2 == 0
-                ? (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2
-                : sorted[sorted.Count / 2];
-            var lowerQuartile = sorted[sorted.Count / 4];
-            var upperQuartile = sorted[sorted.Count * 3 / 4];
-
-            int? medianYearBuilt = null;
-            if (yearBuiltMap.TryGetValue(key, out var ybList) && ybList.Count > 0)
-            {
-                var sortedYears = ybList.OrderBy(y => y).ToList();
-                medianYearBuilt = sortedYears[sortedYears.Count / 2];
-            }
-
-            var garageCount = garageMap.GetValueOrDefault(key, 0);
-            var garagePct = (double)garageCount / values.Count * 100;
-
             if (existingAggregates.TryGetValue((key.nbhId, key.year), out var existing))
             {
                 existing.FillMissingDetails(
-                    medianYearBuilt,
-                    garagePct,
+                    row.MedianYearBuilt,
                     null,
                     null,
                     null,
-                    values.Count);
+                    null,
+                    row.RecordCount);
+                updated++;
             }
             else
             {
                 var aggregate = PropertyAssessmentAggregate.Create(
-                    key.nbhId, key.year, values.Count, median,
-                    lowerQuartile, upperQuartile, medianYearBuilt, garagePct,
-                    null, null, null, values.Count);
+                    key.nbhId, key.year, row.RecordCount, row.MedianValue,
+                    row.MedianValue, row.MedianValue, row.MedianYearBuilt, null,
+                    null, null, null, row.RecordCount);
                 _db.PropertyAssessmentAggregates.Add(aggregate);
                 inserted++;
             }
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-        return (fetched, inserted, 0, rejected);
+        return (fetched, inserted, updated, rejected);
     }
+
+    private sealed record HistoricalAssessmentRow(
+        decimal MedianValue,
+        int? MedianYearBuilt,
+        int RecordCount);
 }

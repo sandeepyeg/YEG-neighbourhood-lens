@@ -21,6 +21,8 @@ public abstract class BaseImporter
 
     public abstract string DatasetKey { get; }
 
+    protected virtual bool RequiresUsableRecords => false;
+
     public async Task<ImportResult> ImportAsync(DataSource dataSource, CancellationToken cancellationToken)
     {
         var batch = ImportBatch.Start(dataSource.Id, dataSource.SchemaFingerprint);
@@ -40,6 +42,11 @@ public abstract class BaseImporter
             }
 
             var (fetched, inserted, updated, rejected) = await ImportDataAsync(metadata, batch, cancellationToken);
+            if (RequiresUsableRecords && inserted + updated == 0 && fetched + rejected > 0)
+            {
+                throw new InvalidOperationException(
+                    $"{DatasetKey} import did not produce any usable records from {fetched + rejected} fetched rows");
+            }
 
             var sourceModified = TimestampParser.ParseUnixTimestamp(metadata.RowsUpdatedAt, DatasetKey, Logger);
 

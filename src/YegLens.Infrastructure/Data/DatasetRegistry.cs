@@ -54,7 +54,7 @@ public static class DatasetRegistry
             "LineString", "every_15_minutes"),
         DataSource.Create("trail_closures", "Trail and Park Closures", "iu2s-j6wz", "GreenSpace",
             "Point", "hourly"),
-        DataSource.Create("city_trees", "City Trees", "udbt-eiax", "GreenSpace",
+        DataSource.Create("city_trees", "City Trees", "eecg-fc54", "GreenSpace",
             "Point", "monthly"),
         DataSource.Create("naturalized_areas", "Naturalized Vegetation", "ct88-r8tk", "GreenSpace",
             "MultiPolygon", "monthly"),
@@ -66,7 +66,5 @@ public static class DatasetRegistry
             null, "weekly"),
         DataSource.Create("dog_breeds", "Dog Breed Count", "b7xu-k2x2", "Pets",
             null, "monthly"),
-        DataSource.Create("off_leash_areas", "Off-Leash Areas", "off-leash-discover", "Pets",
-            "Point", "weekly"),
     };
 }

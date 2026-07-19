@@ -57,7 +57,22 @@ try
     builder.Services.AddHttpClient<ISocrataClient, SocrataClient>();
 
     // Summary
-    builder.Services.AddSingleton<INeighbourhoodSummaryGenerator, DeterministicNeighbourhoodSummaryGenerator>();
+    var enableAi = builder.Configuration.GetValue<bool>("FeatureFlags:EnableAiSummaries");
+    var geminiApiKey = builder.Configuration.GetValue<string>("Gemini:ApiKey");
+    if (enableAi && !string.IsNullOrWhiteSpace(geminiApiKey))
+    {
+        builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));
+        builder.Services.AddHttpClient<GeminiSummaryGenerator>(client =>
+        {
+            client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+            client.DefaultRequestHeaders.Add("x-goog-api-key", geminiApiKey);
+        });
+        builder.Services.AddSingleton<INeighbourhoodSummaryGenerator, GeminiSummaryGenerator>();
+    }
+    else
+    {
+        builder.Services.AddSingleton<INeighbourhoodSummaryGenerator, DeterministicNeighbourhoodSummaryGenerator>();
+    }
 
     // Importers
     builder.Services.AddTransient<NeighbourhoodImporter>();

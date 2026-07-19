@@ -74,7 +74,9 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
               [percentile]="data.percentiles['playgrounds'] * 100"
               [color]="'var(--spruce-600)'"
             >
-              <app-data-freshness [source]="data.freshness.sources[2] || data.freshness.sources[0]"/>
+              @if (sourceByDataset(data, '9nqb-w48x'); as source) {
+                <app-data-freshness [source]="source"/>
+              }
             </app-metric-card>
             <app-metric-card
               [value]="data.amenities.accessiblePlaygrounds"
@@ -141,29 +143,36 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
             </div>
             <div class="housing-type">
               <h3>Housing type distribution</h3>
-              <div class="type-bars">
-                <div class="type-row">
-                  <span class="type-label">Single detached</span>
-                  <div class="type-track">
-                    <div class="type-fill" [style.width.%]="percentageWidth(data.housing.singleDetachedPercentage)"></div>
+              @if (hasHousingTypeData(data)) {
+                <div class="type-bars">
+                  <div class="type-row">
+                    <span class="type-label">Single detached</span>
+                    <div class="type-track">
+                      <div class="type-fill" [style.width.%]="percentageWidth(data.housing.singleDetachedPercentage)"></div>
+                    </div>
+                    <span class="type-pct">{{ formatPercent(data.housing.singleDetachedPercentage) }}</span>
                   </div>
-                  <span class="type-pct">{{ formatPercent(data.housing.singleDetachedPercentage) }}</span>
-                </div>
-                <div class="type-row">
-                  <span class="type-label">Row house</span>
-                  <div class="type-track">
-                    <div class="type-fill" [style.width.%]="percentageWidth(data.housing.rowHousePercentage)" [style.background]="'var(--prairie-500)'"></div>
+                  <div class="type-row">
+                    <span class="type-label">Row house</span>
+                    <div class="type-track">
+                      <div class="type-fill" [style.width.%]="percentageWidth(data.housing.rowHousePercentage)" [style.background]="'var(--prairie-500)'"></div>
+                    </div>
+                    <span class="type-pct">{{ formatPercent(data.housing.rowHousePercentage) }}</span>
                   </div>
-                  <span class="type-pct">{{ formatPercent(data.housing.rowHousePercentage) }}</span>
-                </div>
-                <div class="type-row">
-                  <span class="type-label">Apartment</span>
-                  <div class="type-track">
-                    <div class="type-fill" [style.width.%]="percentageWidth(data.housing.apartmentPercentage)" [style.background]="'var(--river-500)'"></div>
+                  <div class="type-row">
+                    <span class="type-label">Apartment</span>
+                    <div class="type-track">
+                      <div class="type-fill" [style.width.%]="percentageWidth(data.housing.apartmentPercentage)" [style.background]="'var(--river-500)'"></div>
+                    </div>
+                    <span class="type-pct">{{ formatPercent(data.housing.apartmentPercentage) }}</span>
                   </div>
-                  <span class="type-pct">{{ formatPercent(data.housing.apartmentPercentage) }}</span>
                 </div>
-              </div>
+              } @else {
+                <app-empty-state
+                  title="Housing type data unavailable"
+                  description="The current assessment source does not provide a reliable detached, row-house, and apartment split yet."
+                />
+              }
               <div class="housing-extra">
                 <span>{{ data.housing.residentialPropertyCount.toLocaleString() }} residential properties</span>
                 <span>{{ formatPercent(data.housing.garagePercentage) }} with garage</span>
@@ -270,7 +279,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
             <app-metric-card
               [value]="data.transit?.lrtStationCount ?? 0"
               label="LRT stations"
-              [percentile]="(data.percentiles['transitStopsPlusLrt'] ?? 0) * 100"
+              [percentile]="(data.transit?.lrtStationCount ?? 0) > 0 ? (data.percentiles['transitStopsPlusLrt'] ?? 0) * 100 : null"
               [color]="'var(--river-500)'"
             />
             <app-metric-card
@@ -369,7 +378,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
         <!-- Section 10: Pet-Friendly Living -->
         <section class="section-pets container">
           <h2 class="section-title">Pet-friendly living</h2>
-          @if (hasImportedSource(data, ['5squ-mg4w', 'off-leash-discover'])) {
+          @if (hasImportedSource(data, ['5squ-mg4w'])) {
             <p class="pet-label-note">Currently licensed pets</p>
             <div class="pets-grid">
               <app-metric-card
@@ -392,18 +401,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                 label="Cats per 1,000 properties"
                 [color]="'var(--prairie-500)'"
               />
-              <app-metric-card
-                [value]="data.pets?.offLeashCount ?? 0"
-                label="Off-leash areas"
-                [percentile]="(data.percentiles['offLeash'] ?? 0) * 100"
-                [color]="'var(--spruce-600)'"
-              />
             </div>
-            @if (data.pets?.nearestOffLeashMetres != null) {
-              <p class="access-note">
-                Nearest off-leash area approximately {{ (data.pets.nearestOffLeashMetres! / 1000) | number:'1.1-1' }} km from neighbourhood centroid.
-              </p>
-            }
           } @else {
             <app-empty-state
               title="Pet data pending"
@@ -1241,6 +1239,16 @@ export class NeighbourhoodPageComponent {
 
   percentageWidth(value: number | null): number {
     return Math.max(0, Math.min(value ?? 0, 100));
+  }
+
+  hasHousingTypeData(data: NeighbourhoodOverview): boolean {
+    return data.housing.singleDetachedPercentage !== null ||
+      data.housing.rowHousePercentage !== null ||
+      data.housing.apartmentPercentage !== null;
+  }
+
+  sourceByDataset(data: NeighbourhoodOverview, datasetId: string) {
+    return data.freshness.sources.find((source) => source.datasetId === datasetId);
   }
 
   hasImportedSource(data: NeighbourhoodOverview, datasetIds: string[]): boolean {

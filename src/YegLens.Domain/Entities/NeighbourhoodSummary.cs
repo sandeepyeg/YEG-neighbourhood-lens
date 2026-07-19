@@ -18,7 +18,7 @@ public class NeighbourhoodSummary
 
     private NeighbourhoodSummary() { }
 
-    public static NeighbourhoodSummary CreateDeterministic(
+    public static NeighbourhoodSummary Create(
         Guid neighbourhoodId,
         int metricsVersion,
         string overview,
@@ -26,7 +26,8 @@ public class NeighbourhoodSummary
         string tradeoffs,
         string recentChanges,
         string verificationItems,
-        string dataLimitations)
+        string dataLimitations,
+        bool isAiGenerated)
     {
         return new NeighbourhoodSummary
         {
@@ -39,8 +40,28 @@ public class NeighbourhoodSummary
             RecentChanges = recentChanges,
             VerificationItems = verificationItems,
             DataLimitations = dataLimitations,
-            IsAiGenerated = false,
+            IsAiGenerated = isAiGenerated,
             GeneratedUtc = DateTime.UtcNow
         };
     }
+
+    public static NeighbourhoodSummary CreateDeterministic(
+        Guid neighbourhoodId,
+        int metricsVersion,
+        string overview,
+        string strengths,
+        string tradeoffs,
+        string recentChanges,
+        string verificationItems,
+        string dataLimitations) =>
+        Create(
+            neighbourhoodId,
+            metricsVersion,
+            overview,
+            strengths,
+            tradeoffs,
+            recentChanges,
+            verificationItems,
+            dataLimitations,
+            isAiGenerated: false);
 }

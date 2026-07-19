@@ -87,6 +87,11 @@ var api = builder
 builder
     .AddProject<Projects.YegLens_Worker>("worker")
     .WithReference(yeglensDb)
+    .WithEnvironment("Gemini__ApiKey", geminiKey)
+    .WithEnvironment("Gemini__PrimaryModelName", geminiPrimaryModelName)
+    .WithEnvironment("Gemini__FallbackModelName", geminiFallbackModelName)
+    .WithEnvironment("Gemini__PremiumModelName", geminiPremiumModelName)
+    .WithEnvironment("FeatureFlags__EnableAiSummaries", enableSummaries)
     .WithEnvironment("FeatureFlags__UseFixtureData", useFixtureData)
     .WithEnvironment("LIMIT_DEV_IMPORTS", limitDevImports)
     .WithReference(redis)

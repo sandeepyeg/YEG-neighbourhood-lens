@@ -22,9 +22,11 @@ public class CityTreeImporter : BaseImporter
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
         var neighbourhoods = await _db.Neighbourhoods.Where(n => n.IsResidential).ToListAsync(cancellationToken);
+        var neighbourhoodsByName = neighbourhoods
+            .GroupBy(n => Normalize(n.Name))
+            .ToDictionary(g => g.Key, g => g.First());
 
-        var existingTrees = await _db.CityTrees.ToListAsync(cancellationToken);
-        foreach (var t in existingTrees) _db.CityTrees.Remove(t);
+        await _db.CityTrees.ExecuteDeleteAsync(cancellationToken);
 
         var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
         foreach (var m in metrics) { m.TreeCount = 0; m.TreesPerSquareKm = 0; }
@@ -40,23 +42,31 @@ public class CityTreeImporter : BaseImporter
             {
                 try
                 {
-                    var recordId = GS(record, ":id") ?? Guid.NewGuid().ToString();
+                    var recordId = GS(record, "id") ?? GS(record, ":id") ?? Guid.NewGuid().ToString();
+                    var count = GI(record, "count") ?? 1;
+                    var neighbourhoodName = GS(record, "neighbourhood_name");
                     var lat = GD(record, "latitude"); var lng = GD(record, "longitude");
-                    var species = GS(record, "species");
-                    var commonName = GS(record, "common_name");
-                    var condition = GS(record, "condition");
-                    var diameter = GD(record, "diameter");
+                    var species = GS(record, "species_botanical") ?? GS(record, "genus");
+                    var commonName = GS(record, "species") ?? GS(record, "common_name");
+                    var condition = GS(record, "condition_percent") ?? GS(record, "condition");
+                    var diameter = GD(record, "diameter_breast_height") ?? GD(record, "diameter");
 
                     Point? loc = null; Guid? nbhId = null;
+                    if (!string.IsNullOrWhiteSpace(neighbourhoodName) &&
+                        neighbourhoodsByName.TryGetValue(Normalize(neighbourhoodName), out var namedNeighbourhood))
+                    {
+                        nbhId = namedNeighbourhood.Id;
+                    }
+
                     if (lat.HasValue && lng.HasValue)
                     {
                         loc = Gf.CreatePoint(new Coordinate(lng.Value, lat.Value));
-                        nbhId = Near(neighbourhoods, lat.Value, lng.Value);
+                        nbhId ??= Near(neighbourhoods, lat.Value, lng.Value);
                     }
 
                     _db.CityTrees.Add(CityTree.Create(recordId, loc, nbhId, species, commonName, diameter, condition));
                     inserted++;
-                    if (nbhId.HasValue) { treeCounts.TryGetValue(nbhId.Value, out var c); treeCounts[nbhId.Value] = c + 1; }
+                    if (nbhId.HasValue) { treeCounts.TryGetValue(nbhId.Value, out var c); treeCounts[nbhId.Value] = c + count; }
                 }
                 catch { rejected++; }
             }
@@ -77,7 +87,9 @@ public class CityTreeImporter : BaseImporter
     }
 
     private static string? GS(JsonElement r, string k) => r.TryGetProperty(k, out var p) && p.ValueKind != JsonValueKind.Null ? p.GetString() : null;
+    private static int? GI(JsonElement r, string k) { if (!r.TryGetProperty(k, out var p) || p.ValueKind == JsonValueKind.Null) return null; if (p.ValueKind == JsonValueKind.String && int.TryParse(p.GetString(), out var i)) return i; if (p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var n)) return n; return null; }
     private static double? GD(JsonElement r, string k) { if (!r.TryGetProperty(k, out var p) || p.ValueKind == JsonValueKind.Null) return null; if (p.ValueKind == JsonValueKind.String && double.TryParse(p.GetString(), out var d)) return d; if (p.ValueKind == JsonValueKind.Number) return p.GetDouble(); return null; }
+    private static string Normalize(string value) => value.Trim().ToUpperInvariant();
     private static Guid? Near(List<Neighbourhood> n, double la, double lo) { Neighbourhood? b = null; double bd = double.MaxValue; foreach (var x in n) { var d = Dist(la, lo, x.CentroidLat, x.CentroidLng); if (d < bd) { bd = d; b = x; } } return b?.Id; }
     private static double Dist(double la1, double lo1, double la2, double lo2) { var dLa = (la2 - la1) * Math.PI / 180; var dLo = (lo2 - lo1) * Math.PI / 180; var a = Math.Sin(dLa / 2) * Math.Sin(dLa / 2) + Math.Cos(la1 * Math.PI / 180) * Math.Cos(la2 * Math.PI / 180) * Math.Sin(dLo / 2) * Math.Sin(dLo / 2); return 6371 * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a)); }
 }

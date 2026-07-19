@@ -14,6 +14,7 @@ public class GeminiSummaryGenerator : INeighbourhoodSummaryGenerator
     private readonly HttpClient _http;
     private readonly ILogger<GeminiSummaryGenerator> _logger;
     private readonly GeminiOptions _options;
+    private bool _useDeterministicOnly;
     private static readonly AsyncCircuitBreakerPolicy _circuitBreaker = Policy
         .Handle<Exception>()
         .CircuitBreakerAsync(5, TimeSpan.FromMinutes(2));
@@ -52,6 +53,11 @@ public class GeminiSummaryGenerator : INeighbourhoodSummaryGenerator
     public async Task<NeighbourhoodSummaryResult> GenerateAsync(
         NeighbourhoodSummaryInput input, CancellationToken cancellationToken)
     {
+        if (_useDeterministicOnly)
+        {
+            return await GenerateDeterministicAsync(input, cancellationToken);
+        }
+
         return await _circuitBreaker.ExecuteAsync(async () =>
         {
             Exception? lastException = null;
@@ -64,7 +70,8 @@ public class GeminiSummaryGenerator : INeighbourhoodSummaryGenerator
                 catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
                 {
                     lastException = ex;
-                    _logger.LogWarning(ex, "Gemini summary generation failed with model {ModelName}; trying next configured model.", modelName);
+                    _logger.LogWarning("Gemini summary generation failed with model {ModelName}; trying next configured model. {Error}",
+                        modelName, ex.Message);
                 }
             }
 
@@ -74,13 +81,19 @@ public class GeminiSummaryGenerator : INeighbourhoodSummaryGenerator
             }
             else
             {
-                _logger.LogError(lastException, "All Gemini summary models failed; using deterministic summary.");
+                _useDeterministicOnly = true;
+                _logger.LogWarning("All Gemini summary models failed; using deterministic summaries for the rest of this run. {Error}",
+                    lastException.Message);
             }
 
-            return await new DeterministicNeighbourhoodSummaryGenerator()
-                .GenerateAsync(input, cancellationToken);
+            return await GenerateDeterministicAsync(input, cancellationToken);
         });
     }
+
+    private static Task<NeighbourhoodSummaryResult> GenerateDeterministicAsync(
+        NeighbourhoodSummaryInput input,
+        CancellationToken cancellationToken) =>
+        new DeterministicNeighbourhoodSummaryGenerator().GenerateAsync(input, cancellationToken);
 
     private async Task<NeighbourhoodSummaryResult> GenerateWithModelAsync(
         string modelName,
