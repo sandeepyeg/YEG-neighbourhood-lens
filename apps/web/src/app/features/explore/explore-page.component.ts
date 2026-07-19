@@ -2,12 +2,13 @@ import { Component, computed, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NeighbourhoodMapComponent } from '../../core/map/neighbourhood-map.component';
+import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { ApiService } from '../../core/api/api.service';
 import type { Neighbourhood } from '../../models/neighbourhood.model';
 
 @Component({
   selector: 'app-explore-page',
-  imports: [FormsModule, RouterLink, NeighbourhoodMapComponent],
+  imports: [FormsModule, RouterLink, NeighbourhoodMapComponent, ErrorStateComponent],
   template: `
     <div class="mobile-tabs-bar">
       <button class="tab-btn" [class.active]="mobileView() === 'map'" (click)="setMobileView('map')" aria-label="Show Map View">
@@ -37,7 +38,13 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
           />
         </div>
         <div class="results-list">
-          @for (n of filteredNeighbourhoods(); track n.slug) {
+          @if (listError()) {
+            <app-error-state
+              title="Neighbourhoods could not load"
+              message="Please try again in a moment."
+            />
+          } @else {
+            @for (n of filteredNeighbourhoods(); track n.slug) {
             <button
               class="result-card focus-ring"
               [class.selected]="selectedNeighbourhood()?.slug === n.slug"
@@ -48,11 +55,12 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
                 <div class="result-badge">{{ n.ward }}</div>
               </div>
             </button>
-          } @empty {
+            } @empty {
             <div class="no-results">
               <span class="no-results-icon">🔍</span>
               <p>No neighbourhoods found matching "{{ searchQuery() }}"</p>
             </div>
+            }
           }
         </div>
         @if (selectedNeighbourhood(); as n) {
@@ -83,7 +91,11 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
                   </span>
                 </div>
               } @else {
-                <div class="preview-loading">Loading metrics...</div>
+                @if (previewError()) {
+                  <div class="preview-loading">Metrics could not load. Please try again.</div>
+                } @else {
+                  <div class="preview-loading">Loading metrics...</div>
+                }
               }
             </div>
             <div class="preview-actions">
@@ -331,14 +343,22 @@ export class ExplorePageComponent implements OnInit {
   selectedSlug = signal<string | null>(null);
   neighbourhoods = signal<Neighbourhood[]>([]);
   overview = signal<any>(null);
+  listError = signal(false);
+  previewError = signal(false);
   mobileView = signal<'map' | 'list'>('map');
 
   constructor(private api: ApiService) {}
 
   ngOnInit(): void {
     this.api.getNeighbourhoods().subscribe({
-      next: (data) => this.neighbourhoods.set(data),
-      error: () => this.neighbourhoods.set([]),
+      next: (data) => {
+        this.neighbourhoods.set(data);
+        this.listError.set(false);
+      },
+      error: () => {
+        this.neighbourhoods.set([]);
+        this.listError.set(true);
+      },
     });
   }
 
@@ -357,9 +377,11 @@ export class ExplorePageComponent implements OnInit {
   selectNeighbourhood(slug: string): void {
     this.selectedSlug.set(slug);
     this.mobileView.set('list');
-    this.overview.set(null); // Clear previous metrics to trigger loading state
+    this.overview.set(null);
+    this.previewError.set(false);
     this.api.getNeighbourhoodDetail(slug).subscribe({
       next: (data: any) => this.overview.set(data),
+      error: () => this.previewError.set(true),
     });
   }
 

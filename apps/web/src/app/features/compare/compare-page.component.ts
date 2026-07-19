@@ -2,12 +2,13 @@ import { Component, computed, signal, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { ApiService } from '../../core/api/api.service';
 import type { Neighbourhood, NeighbourhoodOverview } from '../../models/neighbourhood.model';
 
 @Component({
   selector: 'app-compare-page',
-  imports: [FormsModule, EmptyStateComponent],
+  imports: [FormsModule, EmptyStateComponent, ErrorStateComponent],
   template: `
     <main class="compare-page container">
       <h1 class="compare-title">Compare neighbourhoods</h1>
@@ -22,7 +23,12 @@ import type { Neighbourhood, NeighbourhoodOverview } from '../../models/neighbou
           </select>
         }
       </div>
-      @if (selectedOverviews().length >= 2) {
+      @if (loadError()) {
+        <app-error-state
+          title="Comparison data could not load"
+          message="Please try again in a moment."
+        />
+      } @else if (selectedOverviews().length >= 2) {
         @for (section of sections; track section.title) {
           <section class="compare-section">
             <h2>{{ section.title }}</h2>
@@ -107,6 +113,7 @@ export class ComparePageComponent implements OnInit {
   allNeighbourhoods = signal<Neighbourhood[]>([]);
   selectedSlugs = signal<(string | null)[]>([null, null, null]);
   overviewCache = signal<Record<string, NeighbourhoodOverview>>({});
+  loadError = signal(false);
 
   sections = [
     {
@@ -155,7 +162,11 @@ export class ComparePageComponent implements OnInit {
 
   ngOnInit(): void {
     this.api.getNeighbourhoods().subscribe({
-      next: (data) => this.allNeighbourhoods.set(data),
+      next: (data) => {
+        this.allNeighbourhoods.set(data);
+        this.loadError.set(false);
+      },
+      error: () => this.loadError.set(true),
     });
   }
 
@@ -176,7 +187,9 @@ export class ComparePageComponent implements OnInit {
       next: (data) => {
         const cache = { ...this.overviewCache(), [slug]: data };
         this.overviewCache.set(cache);
+        this.loadError.set(false);
       },
+      error: () => this.loadError.set(true),
     });
   }
 }

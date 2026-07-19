@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 import type {
   Neighbourhood,
   NeighbourhoodOverview,
@@ -39,18 +39,21 @@ export class ApiService {
   getNeighbourhoods(): Observable<Neighbourhood[]> {
     return this.http.get<ApiResponse<any[]>>(`${this.baseUrl}/neighbourhoods`).pipe(
       map(r => r.data.map(this.mapNeighbourhood)),
+      catchError(() => this.publicError()),
     );
   }
 
   searchNeighbourhoods(query: string): Observable<Neighbourhood[]> {
     return this.http.get<ApiResponse<{ results: any[] }>>(`${this.baseUrl}/neighbourhoods/search?q=${query}`).pipe(
       map(r => r.data.results.map(this.mapNeighbourhood)),
+      catchError(() => this.publicError()),
     );
   }
 
   getNeighbourhoodDetail(slug: string): Observable<NeighbourhoodOverview> {
     return this.http.get<ApiResponse<any>>(`${this.baseUrl}/neighbourhoods/${slug}`).pipe(
       map(r => this.mapOverview(r.data, r.metadata)),
+      catchError(() => this.publicError()),
     );
   }
 
@@ -58,19 +61,28 @@ export class ApiService {
     return this.http.post<ApiResponse<any>>(`${this.baseUrl}/comparisons`, {
       neighbourhoodSlugs: slugs,
       priorities,
-    }).pipe(map(r => r.data));
+    }).pipe(
+      map(r => r.data),
+      catchError(() => this.publicError()),
+    );
   }
 
   getDogBreeds(): Observable<DogBreedInfo[]> {
     return this.http.get<ApiResponse<DogBreedInfo[]>>(`${this.baseUrl}/pets/dog-breeds`).pipe(
       map(r => r.data),
+      catchError(() => this.publicError()),
     );
   }
 
   getActiveNotices(): Observable<FacilityNoticeInfo[]> {
     return this.http.get<ApiResponse<FacilityNoticeInfo[]>>(`${this.baseUrl}/notices/active`).pipe(
       map(r => r.data),
+      catchError(() => this.publicError()),
     );
+  }
+
+  private publicError(): Observable<never> {
+    return throwError(() => new Error('We could not load this data right now.'));
   }
 
   private mapNeighbourhood(item: any): Neighbourhood {

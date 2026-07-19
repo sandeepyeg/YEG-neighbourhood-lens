@@ -53,14 +53,14 @@ builder.Services.AddHttpClient<ISocrataClient, SocrataClient>();
 
 // —— Summary generator
 var enableAi = builder.Configuration.GetValue<bool>("FeatureFlags:EnableAiSummaries");
-if (enableAi)
+var geminiApiKey = builder.Configuration.GetValue<string>("Gemini:ApiKey");
+if (enableAi && !string.IsNullOrWhiteSpace(geminiApiKey))
 {
     builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));
     builder.Services.AddHttpClient<GeminiSummaryGenerator>(client =>
     {
         client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
-        var apiKey = builder.Configuration.GetValue<string>("Gemini:ApiKey");
-        client.DefaultRequestHeaders.Add("x-goog-api-key", apiKey);
+        client.DefaultRequestHeaders.Add("x-goog-api-key", geminiApiKey);
     });
     builder.Services.AddSingleton<INeighbourhoodSummaryGenerator, GeminiSummaryGenerator>();
 }

@@ -5,6 +5,7 @@ import { MetricCardComponent } from '../../shared/components/metric-card/metric-
 import { DataFreshnessComponent } from '../../shared/components/data-freshness/data-freshness.component';
 import { SourceLinkComponent } from '../../shared/components/source-link/source-link.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { PersonalFitBuilderComponent } from '../../shared/components/personal-fit-builder/personal-fit-builder.component';
 import { ApiService } from '../../core/api/api.service';
 import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
@@ -19,6 +20,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     DataFreshnessComponent,
     SourceLinkComponent,
     EmptyStateComponent,
+    ErrorStateComponent,
     PersonalFitBuilderComponent,
   ],
   template: `
@@ -577,11 +579,26 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
           </div>
         </section>
       </main>
+    } @else if (loadError()) {
+      <app-error-state
+        title="Neighbourhood data could not load"
+        message="Please try again in a moment. The app did not receive usable data for this page."
+      />
+    } @else {
+      <div class="page-loading">Loading neighbourhood data...</div>
     }
   `,
   styles: [`
     .detail-page {
       overflow-x: hidden;
+    }
+    .page-loading {
+      min-height: calc(100vh - var(--header-height));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-text-secondary);
+      font-weight: var(--weight-medium);
     }
 
     //—— Common
@@ -1174,14 +1191,23 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
 })
 export class NeighbourhoodPageComponent {
   overview = signal<NeighbourhoodOverview | null>(null);
+  loadError = signal(false);
 
   constructor(private route: ActivatedRoute, private api: ApiService) {
     this.route.paramMap.subscribe((params) => {
       const slug = params.get('slug');
       if (slug) {
+        this.overview.set(null);
+        this.loadError.set(false);
         this.api.getNeighbourhoodDetail(slug).subscribe({
-          next: (data) => this.overview.set(data),
-          error: () => this.overview.set(null),
+          next: (data) => {
+            this.overview.set(data);
+            this.loadError.set(false);
+          },
+          error: () => {
+            this.overview.set(null);
+            this.loadError.set(true);
+          },
         });
       }
     });

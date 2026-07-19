@@ -68,7 +68,17 @@ public class GeminiSummaryGenerator : INeighbourhoodSummaryGenerator
                 }
             }
 
-            throw lastException ?? new InvalidOperationException("No Gemini summary models are configured.");
+            if (lastException == null)
+            {
+                _logger.LogWarning("No Gemini summary models are configured; using deterministic summary.");
+            }
+            else
+            {
+                _logger.LogError(lastException, "All Gemini summary models failed; using deterministic summary.");
+            }
+
+            return await new DeterministicNeighbourhoodSummaryGenerator()
+                .GenerateAsync(input, cancellationToken);
         });
     }
 
