@@ -62,11 +62,20 @@ public class ImportWorker : BackgroundService
             try
             {
                 await importer.ImportAsync(source, ct);
+                await db.SaveChangesAsync(ct);
                 _logger.LogInformation("Import {Key} succeeded", source.Key);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Import {Key} failed", source.Key);
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                }
+                catch (Exception dbEx)
+                {
+                    _logger.LogError(dbEx, "Failed to save failed status for import {Key}", source.Key);
+                }
             }
         }
 
@@ -95,10 +104,19 @@ public class ImportWorker : BackgroundService
             try
             {
                 await importer.ImportAsync(source, ct);
+                await db.SaveChangesAsync(ct);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Scheduled import {Key} failed", source.Key);
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                }
+                catch (Exception dbEx)
+                {
+                    _logger.LogError(dbEx, "Failed to save failed status for scheduled import {Key}", source.Key);
+                }
             }
         }
 
