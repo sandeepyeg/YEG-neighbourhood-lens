@@ -57,7 +57,7 @@ npm --prefix apps/web install --include=dev
 
 ### 2. Configure local environment
 
-The app runs without optional API keys. For AI summaries or Docker Compose deployment, copy the example file and fill in values:
+The app runs without optional API keys. For AI summaries or Docker Compose deployment, copy the example file and fill in values. Aspire only needs the Gemini and feature flag values; Docker Compose also needs the infrastructure values.
 
 ```bash
 cp .env.example .env
@@ -185,8 +185,8 @@ Copy `.env.example` to `.env` and fill in values:
 cp .env.example .env
 ```
 
-Required: `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`  
-Optional: `SOCRATA_APP_TOKEN`, `GEMINI_API_KEY` (app works without AI)
+Required for Docker Compose: `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`  
+Optional: `SOCRATA_APP_TOKEN`, `GEMINI_API_KEY`, `GEMINI_PRIMARY_MODEL_NAME`, `GEMINI_FALLBACK_MODEL_NAME`, `GEMINI_PREMIUM_MODEL_NAME` (app works without AI)
 
 ---
 

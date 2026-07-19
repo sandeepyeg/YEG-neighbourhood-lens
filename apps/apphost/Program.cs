@@ -46,7 +46,9 @@ if (File.Exists(envPath))
 }
 
 var geminiKey = envVars.GetValueOrDefault("GEMINI_API_KEY") ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? "";
-var geminiModelName = envVars.GetValueOrDefault("GEMINI_MODEL_NAME") ?? Environment.GetEnvironmentVariable("GEMINI_MODEL_NAME") ?? "";
+var geminiPrimaryModelName = envVars.GetValueOrDefault("GEMINI_PRIMARY_MODEL_NAME") ?? Environment.GetEnvironmentVariable("GEMINI_PRIMARY_MODEL_NAME") ?? "";
+var geminiFallbackModelName = envVars.GetValueOrDefault("GEMINI_FALLBACK_MODEL_NAME") ?? Environment.GetEnvironmentVariable("GEMINI_FALLBACK_MODEL_NAME") ?? "";
+var geminiPremiumModelName = envVars.GetValueOrDefault("GEMINI_PREMIUM_MODEL_NAME") ?? Environment.GetEnvironmentVariable("GEMINI_PREMIUM_MODEL_NAME") ?? "";
 var enableSummaries = envVars.GetValueOrDefault("ENABLE_AI_SUMMARIES") ?? Environment.GetEnvironmentVariable("ENABLE_AI_SUMMARIES") ?? "false";
 var useFixtureData = envVars.GetValueOrDefault("USE_FIXTURE_DATA") ?? Environment.GetEnvironmentVariable("USE_FIXTURE_DATA") ?? "false";
 var limitDevImports = envVars.GetValueOrDefault("LIMIT_DEV_IMPORTS") ?? Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS") ?? "false";
@@ -55,7 +57,9 @@ var api = builder
     .AddProject<Projects.YegLens_Api>("api")
     .WithReference(yeglensDb)
     .WithEnvironment("Gemini__ApiKey", geminiKey)
-    .WithEnvironment("Gemini__ModelName", geminiModelName)
+    .WithEnvironment("Gemini__PrimaryModelName", geminiPrimaryModelName)
+    .WithEnvironment("Gemini__FallbackModelName", geminiFallbackModelName)
+    .WithEnvironment("Gemini__PremiumModelName", geminiPremiumModelName)
     .WithEnvironment("FeatureFlags__EnableAiSummaries", enableSummaries)
     .WithEnvironment("FeatureFlags__UseFixtureData", useFixtureData)
     .WithReference(redis)

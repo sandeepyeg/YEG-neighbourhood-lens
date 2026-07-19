@@ -13,7 +13,7 @@ public class GeminiSummaryGenerator : INeighbourhoodSummaryGenerator
 {
     private readonly HttpClient _http;
     private readonly ILogger<GeminiSummaryGenerator> _logger;
-    private readonly string _modelName;
+    private readonly GeminiOptions _options;
     private static readonly AsyncCircuitBreakerPolicy _circuitBreaker = Policy
         .Handle<Exception>()
         .CircuitBreakerAsync(5, TimeSpan.FromMinutes(2));
@@ -46,7 +46,7 @@ public class GeminiSummaryGenerator : INeighbourhoodSummaryGenerator
     {
         _http = http;
         _logger = logger;
-        _modelName = options.Value.ModelName ?? "gemini-2.0-flash";
+        _options = options.Value;
     }
 
     public async Task<NeighbourhoodSummaryResult> GenerateAsync(
@@ -54,42 +54,89 @@ public class GeminiSummaryGenerator : INeighbourhoodSummaryGenerator
     {
         return await _circuitBreaker.ExecuteAsync(async () =>
         {
-            var payload = new
+            Exception? lastException = null;
+            foreach (var modelName in BuildModelPlan(input))
             {
-                contents = new[]
+                try
                 {
-                    new
-                    {
-                        parts = new[]
-                        {
-                            new { text = SystemPrompt },
-                            new { text = JsonSerializer.Serialize(input, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) }
-                        }
-                    }
-                },
-                generationConfig = new
-                {
-                    temperature = 0.2,
-                    maxOutputTokens = 500,
-                    responseMimeType = "application/json"
+                    return await GenerateWithModelAsync(modelName, input, cancellationToken);
                 }
-            };
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    lastException = ex;
+                    _logger.LogWarning(ex, "Gemini summary generation failed with model {ModelName}; trying next configured model.", modelName);
+                }
+            }
 
-            var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-
-            var response = await _http.PostAsync(
-                $"v1beta/models/{_modelName}:generateContent",
-                content, cancellationToken);
-
-            response.EnsureSuccessStatusCode();
-
-            var json = await response.Content.ReadAsStringAsync(cancellationToken);
-            _logger.LogDebug("Gemini response: {Response}", json);
-
-            var result = ParseResponse(json);
-            return result;
+            throw lastException ?? new InvalidOperationException("No Gemini summary models are configured.");
         });
     }
+
+    private async Task<NeighbourhoodSummaryResult> GenerateWithModelAsync(
+        string modelName,
+        NeighbourhoodSummaryInput input,
+        CancellationToken cancellationToken)
+    {
+        var payload = new
+        {
+            contents = new[]
+            {
+                new
+                {
+                    parts = new[]
+                    {
+                        new { text = SystemPrompt },
+                        new { text = JsonSerializer.Serialize(input, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) }
+                    }
+                }
+            },
+            generationConfig = new
+            {
+                temperature = 0.2,
+                maxOutputTokens = 500,
+                responseMimeType = "application/json"
+            }
+        };
+
+        var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+
+        var response = await _http.PostAsync(
+            $"v1beta/models/{modelName}:generateContent",
+            content, cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+
+        var json = await response.Content.ReadAsStringAsync(cancellationToken);
+        _logger.LogDebug("Gemini response from {ModelName}: {Response}", modelName, json);
+
+        return ParseResponse(json);
+    }
+
+    private IReadOnlyList<string> BuildModelPlan(NeighbourhoodSummaryInput input)
+    {
+        var primary = FirstConfigured(_options.PrimaryModelName, _options.ModelName, "gemini-3.1-flash-lite");
+        var fallback = FirstConfigured(_options.FallbackModelName, "gemma-4-31b-it");
+        var premium = FirstConfigured(_options.PremiumModelName, "gemini-3.5-flash");
+
+        var models = IsDifficultSummary(input)
+            ? new[] { premium, primary, fallback }
+            : new[] { primary, fallback, premium };
+
+        return models
+            .Where(model => !string.IsNullOrWhiteSpace(model))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private static string FirstConfigured(params string?[] values) =>
+        values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "";
+
+    private static bool IsDifficultSummary(NeighbourhoodSummaryInput input) =>
+        input.Housing.MedianAssessment <= 0 ||
+        input.Housing.MedianYearBuilt <= 0 ||
+        input.Disruptions.Active > 0 ||
+        input.ServiceRequests.Count >= 5 ||
+        input.Development.Trend.Equals("increasing", StringComparison.OrdinalIgnoreCase);
 
     private static NeighbourhoodSummaryResult ParseResponse(string json)
     {
@@ -118,5 +165,8 @@ public class GeminiSummaryGenerator : INeighbourhoodSummaryGenerator
 public class GeminiOptions
 {
     public string ApiKey { get; set; } = "";
-    public string ModelName { get; set; } = "gemini-2.0-flash";
+    public string ModelName { get; set; } = "";
+    public string PrimaryModelName { get; set; } = "gemini-3.1-flash-lite";
+    public string FallbackModelName { get; set; } = "gemma-4-31b-it";
+    public string PremiumModelName { get; set; } = "gemini-3.5-flash";
 }
