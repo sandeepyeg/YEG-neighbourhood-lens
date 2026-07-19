@@ -13,12 +13,17 @@ public class RabbitMqMessageBus : IMessageBus, IDisposable
 
     public RabbitMqMessageBus(string host, string username, string password)
     {
-        var factory = new ConnectionFactory
+        var factory = new ConnectionFactory();
+        if (host.StartsWith("amqp://") || host.StartsWith("amqps://"))
         {
-            HostName = host,
-            UserName = username,
-            Password = password
-        };
+            factory.Uri = new Uri(host);
+        }
+        else
+        {
+            factory.HostName = host;
+            factory.UserName = username;
+            factory.Password = password;
+        }
 
         _connection = factory.CreateConnectionAsync().GetAwaiter().GetResult();
         _channel = _connection.CreateChannelAsync().GetAwaiter().GetResult();

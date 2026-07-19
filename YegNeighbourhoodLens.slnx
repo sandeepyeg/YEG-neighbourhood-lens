@@ -3,6 +3,9 @@
   <Folder Name="/apps/api/">
     <Project Path="apps/api/YegLens.Api.csproj" />
   </Folder>
+  <Folder Name="/apps/apphost/">
+    <Project Path="apps/apphost/YegLens.AppHost.csproj" />
+  </Folder>
   <Folder Name="/apps/worker/">
     <Project Path="apps/worker/YegLens.Worker.csproj" />
   </Folder>

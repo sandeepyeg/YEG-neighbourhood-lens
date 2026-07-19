@@ -31,11 +31,15 @@ try
             npgsql => npgsql.UseNetTopologySuite()));
 
     // Redis
-    var redisConn = builder.Configuration.GetValue<string>("Redis:ConnectionString") ?? "localhost:6379";
+    var redisConn = builder.Configuration.GetConnectionString("redis")
+        ?? builder.Configuration.GetValue<string>("Redis:ConnectionString")
+        ?? "localhost:6379";
     builder.Services.AddSingleton<ICacheService>(_ => new RedisCacheService(redisConn));
 
     // RabbitMQ
-    var rabbitHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "localhost";
+    var rabbitHost = builder.Configuration.GetConnectionString("rabbitmq")
+        ?? builder.Configuration.GetValue<string>("RabbitMQ:Host")
+        ?? "localhost";
     var rabbitUser = builder.Configuration.GetValue<string>("RabbitMQ:Username") ?? "yeglens";
     var rabbitPass = builder.Configuration.GetValue<string>("RabbitMQ:Password") ?? "yeglens_dev";
     builder.Services.AddSingleton<IMessageBus>(_ => new RabbitMqMessageBus(rabbitHost, rabbitUser, rabbitPass));
