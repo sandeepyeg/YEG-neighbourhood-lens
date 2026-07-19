@@ -20,6 +20,8 @@ public class LibraryImporter : BaseImporter
 
     public override string DatasetKey => "libraries";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
@@ -28,6 +30,7 @@ public class LibraryImporter : BaseImporter
         foreach (var m in metrics) { m.LibrariesCount = 0; m.LibrariesNearbyCount = 0; m.NearestLibraryKm = null; }
 
         var fetched = 0;
+        var updated = 0;
         var rejected = 0;
 
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 2000, cancellationToken))
@@ -41,6 +44,7 @@ public class LibraryImporter : BaseImporter
                     var lat = record.TryGetProperty("latitude", out var la) && la.ValueKind != JsonValueKind.Null ? (la.ValueKind == JsonValueKind.Number ? la.GetDouble() : (double.TryParse(la.GetString(), out var dLat) ? dLat : 0)) : 0;
                     var lng = record.TryGetProperty("longitude", out var lo) && lo.ValueKind != JsonValueKind.Null ? (lo.ValueKind == JsonValueKind.Number ? lo.GetDouble() : (double.TryParse(lo.GetString(), out var dLng) ? dLng : 0)) : 0;
                     if (lat == 0 && lng == 0) { rejected++; continue; }
+                    updated++;
                     foreach (var nbh in neighbourhoods)
                     {
                         var dist = GeoDistance(lat, lng, nbh.CentroidLat, nbh.CentroidLng);
@@ -56,7 +60,7 @@ public class LibraryImporter : BaseImporter
             }
         }
         await _db.SaveChangesAsync(cancellationToken);
-        return (fetched, 0, metrics.Count, rejected);
+        return (fetched, 0, updated, rejected);
     }
 
     private static double GeoDistance(double lat1, double lng1, double lat2, double lng2)

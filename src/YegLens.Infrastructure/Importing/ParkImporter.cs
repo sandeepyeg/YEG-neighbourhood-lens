@@ -20,6 +20,8 @@ public class ParkImporter : BaseImporter
 
     public override string DatasetKey => "parks";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {

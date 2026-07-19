@@ -16,6 +16,8 @@ public class DogBreedImporter : BaseImporter
 
     public override string DatasetKey => "dog_breeds";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {

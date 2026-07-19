@@ -19,11 +19,13 @@ public class SportsFieldImporter : BaseImporter
 
     public override string DatasetKey => "sports_fields";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
         var neighbourhoods = await _db.Neighbourhoods.Where(n => n.IsResidential).ToListAsync(cancellationToken);
-        var existingSet = (await _db.Amenities.Where(a => a.SourceKey == DatasetKey).Select(a => a.SourceRecordId).ToListAsync(cancellationToken)).ToHashSet();
+        await _db.Amenities.Where(a => a.SourceKey == DatasetKey).ExecuteDeleteAsync(cancellationToken);
         var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
         foreach (var m in metrics) m.SportsFieldCount = 0;
 
@@ -39,7 +41,6 @@ public class SportsFieldImporter : BaseImporter
                 try
                 {
                     var recordId = GetS(record, ":id") ?? Guid.NewGuid().ToString();
-                    if (existingSet.Contains(recordId)) continue;
                     var name = GetS(record, "field_name") ?? GetS(record, "name") ?? "Sports Field";
                     var lat = GetD(record, "latitude"); var lng = GetD(record, "longitude");
                     Point? loc = lat.HasValue && lng.HasValue ? Gf.CreatePoint(new Coordinate(lng.Value, lat.Value)) : null;

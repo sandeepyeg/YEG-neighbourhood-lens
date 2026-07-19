@@ -29,16 +29,28 @@ import { Component, Input } from '@angular/core';
       height: 100%;
     }
     .metric-card {
-      background: var(--color-bg-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      padding: var(--space-6);
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(8, 21, 28, 0.06);
+      border-radius: var(--radius-md);
+      padding: var(--space-4) var(--space-5);
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--space-1);
       flex: 1;
+      transition: all var(--duration-normal) var(--ease-out);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 2px 8px rgba(8, 21, 28, 0.01);
+
+      &:hover {
+        background: var(--white);
+        border-color: var(--color-primary-light);
+        box-shadow: var(--shadow-md);
+        transform: translateY(-2px);
+      }
+
       &.has-color {
-        border-left: 4px solid;
+        border-left: 3px solid;
       }
     }
     .metric-value {

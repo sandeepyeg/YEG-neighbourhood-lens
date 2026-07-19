@@ -95,8 +95,7 @@ public class ImportWorker : BackgroundService
 
         await WaitForSeededDatabaseAsync(stoppingToken);
 
-        // Run an initial full import, then poll on schedules
-        await RunAllImportsAsync(stoppingToken);
+        await RunStartupImportsAsync(stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -157,51 +156,61 @@ public class ImportWorker : BackgroundService
         return await db.DataSources.AnyAsync(ct);
     }
 
-    private async Task RunAllImportsAsync(CancellationToken ct)
+    private async Task RunStartupImportsAsync(CancellationToken ct)
     {
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<YegLensDbContext>();
 
         await SyncDataSourceDefinitionsAsync(db, ct);
 
+        var now = DateTime.UtcNow;
         var sources = await db.DataSources
             .Where(d => d.Enabled)
             .ToListAsync(ct);
 
         var initialSources = sources
             .Where(s => InitialUiDataSourceRank.ContainsKey(s.Key))
+            .Where(s => IsDueForImport(s, now))
             .OrderBy(s => InitialUiDataSourceRank[s.Key])
             .ToList();
 
         var remainingSources = sources
             .Where(s => !InitialUiDataSourceRank.ContainsKey(s.Key))
+            .Where(s => IsDueForImport(s, now))
             .OrderBy(s => s.Key)
             .ToList();
 
         var aggregation = scope.ServiceProvider.GetRequiredService<AggregationService>();
+        var initialImportSucceeded = false;
+        var remainingImportSucceeded = false;
 
         var neighbourhoodSource = initialSources.FirstOrDefault(s => s.Key == "neighbourhoods");
         if (neighbourhoodSource != null)
         {
-            await RunImportAsync(scope, db, neighbourhoodSource, ct);
+            initialImportSucceeded |= await RunImportAsync(scope, db, neighbourhoodSource, ct);
             await aggregation.RebuildAllAsync(generateSummaries: false, cancellationToken: ct);
         }
 
         foreach (var source in initialSources.Where(s => s.Key != "neighbourhoods"))
         {
-            await RunImportAsync(scope, db, source, ct);
+            initialImportSucceeded |= await RunImportAsync(scope, db, source, ct);
         }
 
-        // Publish usable first-page metrics before large secondary imports continue.
-        await aggregation.RebuildAllAsync(generateSummaries: true, cancellationToken: ct);
+        if (initialImportSucceeded)
+        {
+            // Publish usable first-page metrics before large secondary imports continue.
+            await aggregation.RebuildAllAsync(generateSummaries: true, cancellationToken: ct);
+        }
 
         foreach (var source in remainingSources)
         {
-            await RunImportAsync(scope, db, source, ct);
+            remainingImportSucceeded |= await RunImportAsync(scope, db, source, ct);
         }
 
-        // Re-run aggregation after all imports.
-        await aggregation.RebuildAllAsync(generateSummaries: false, cancellationToken: ct);
+        if (remainingImportSucceeded)
+        {
+            await aggregation.RebuildAllAsync(generateSummaries: false, cancellationToken: ct);
+        }
     }
 
     private static async Task SyncDataSourceDefinitionsAsync(YegLensDbContext db, CancellationToken ct)
@@ -243,46 +252,59 @@ public class ImportWorker : BackgroundService
 
         var sourcesList = await db.DataSources.Where(d => d.Enabled).ToListAsync(ct);
         var sources = sourcesList.OrderBy(s => s.Key == "neighbourhoods" ? 0 : 1).ToList();
+        var anyImportSucceeded = false;
 
         foreach (var source in sources)
         {
-            var schedule = DefaultSchedules.GetValueOrDefault(source.Key, TimeSpan.FromDays(1));
-            if (source.LastSuccessfulImportUtc != null && now - source.LastSuccessfulImportUtc.Value < schedule)
+            if (!IsDueForImport(source, now))
                 continue;
 
-            await RunImportAsync(scope, db, source, ct);
+            anyImportSucceeded |= await RunImportAsync(scope, db, source, ct);
         }
 
-        // Re-run aggregation after imports
-        var aggregation = scope.ServiceProvider.GetRequiredService<AggregationService>();
-        await aggregation.RebuildAllAsync(generateSummaries: true, cancellationToken: ct);
+        if (anyImportSucceeded)
+        {
+            var aggregation = scope.ServiceProvider.GetRequiredService<AggregationService>();
+            await aggregation.RebuildAllAsync(generateSummaries: true, cancellationToken: ct);
+        }
     }
 
-    private async Task RunImportAsync(
+    private static bool IsDueForImport(YegLens.Domain.Entities.DataSource source, DateTime now)
+    {
+        if (source.LastSuccessfulImportUtc == null)
+            return true;
+
+        var schedule = DefaultSchedules.GetValueOrDefault(source.Key, TimeSpan.FromDays(1));
+        return now - source.LastSuccessfulImportUtc.Value >= schedule;
+    }
+
+    private async Task<bool> RunImportAsync(
         IServiceScope scope,
         YegLensDbContext db,
         YegLens.Domain.Entities.DataSource source,
         CancellationToken ct)
     {
         var importer = GetImporter(scope, source.Key);
-        if (importer == null) return;
+        if (importer == null) return false;
 
         try
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
             var result = await importer.ImportAsync(source, ct);
             if (result.IsSuccess)
             {
                 await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
                 _logger.LogInformation("Import {Key} succeeded", source.Key);
+                return true;
             }
-            else
-            {
-                db.ChangeTracker.Clear();
-                var failedSource = await db.DataSources.FirstAsync(s => s.Id == source.Id, ct);
-                failedSource.MarkImportFailed(result.ErrorMessage ?? "Import failed");
-                await db.SaveChangesAsync(ct);
-                _logger.LogWarning("Import {Key} finished with failure status: {Error}", source.Key, result.ErrorMessage);
-            }
+
+            await transaction.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            var failedSource = await db.DataSources.FirstAsync(s => s.Id == source.Id, ct);
+            failedSource.MarkImportFailed(result.ErrorMessage ?? "Import failed");
+            await db.SaveChangesAsync(ct);
+            _logger.LogWarning("Import {Key} finished with failure status: {Error}", source.Key, result.ErrorMessage);
         }
         catch (Exception ex)
         {
@@ -292,7 +314,7 @@ public class ImportWorker : BackgroundService
                 db.ChangeTracker.Clear();
                 var failedSource = await db.DataSources.FirstOrDefaultAsync(s => s.Id == source.Id, ct);
                 if (failedSource == null)
-                    return;
+                    return false;
 
                 failedSource.MarkImportFailed(ex.Message);
                 await db.SaveChangesAsync(ct);
@@ -302,6 +324,8 @@ public class ImportWorker : BackgroundService
                 _logger.LogError(dbEx, "Failed to save failed status for import {Key}", source.Key);
             }
         }
+
+        return false;
     }
 
     private static BaseImporter? GetImporter(IServiceScope scope, string key) => key switch

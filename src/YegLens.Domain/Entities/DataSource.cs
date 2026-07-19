@@ -70,7 +70,9 @@ public class DataSource
 
     public void MarkImportFailed(string reason)
     {
-        Status = DataSourceStatus.Error;
+        Status = LastSuccessfulImportUtc.HasValue
+            ? DataSourceStatus.Active
+            : DataSourceStatus.Error;
         FailureMessage = reason;
         LastAttemptUtc = DateTime.UtcNow;
         UpdatedUtc = DateTime.UtcNow;

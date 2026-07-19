@@ -20,6 +20,8 @@ public class SchoolImporter : BaseImporter
 
     public override string DatasetKey => "schools";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
@@ -28,6 +30,7 @@ public class SchoolImporter : BaseImporter
         foreach (var m in metrics) { m.SchoolsCount = 0; m.SchoolsNearbyCount = 0; }
 
         var fetched = 0;
+        var updated = 0;
         var rejected = 0;
 
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 2000, cancellationToken))
@@ -41,6 +44,7 @@ public class SchoolImporter : BaseImporter
                     var lat = record.TryGetProperty("latitude", out var la) && la.ValueKind != JsonValueKind.Null ? (la.ValueKind == JsonValueKind.Number ? la.GetDouble() : (double.TryParse(la.GetString(), out var parsedLat) ? parsedLat : 0)) : 0;
                     var lng = record.TryGetProperty("longitude", out var lo) && lo.ValueKind != JsonValueKind.Null ? (lo.ValueKind == JsonValueKind.Number ? lo.GetDouble() : (double.TryParse(lo.GetString(), out var parsedLng) ? parsedLng : 0)) : 0;
                     if (lat == 0 && lng == 0) { rejected++; continue; }
+                    updated++;
                     foreach (var nbh in neighbourhoods)
                     {
                         var dLat = (lat - nbh.CentroidLat) * 111.32;
@@ -56,6 +60,6 @@ public class SchoolImporter : BaseImporter
             }
         }
         await _db.SaveChangesAsync(cancellationToken);
-        return (fetched, 0, metrics.Count, rejected);
+        return (fetched, 0, updated, rejected);
     }
 }

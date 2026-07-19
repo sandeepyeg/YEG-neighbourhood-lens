@@ -42,6 +42,12 @@ public abstract class BaseImporter
             }
 
             var (fetched, inserted, updated, rejected) = await ImportDataAsync(metadata, batch, cancellationToken);
+            if (RequiresUsableRecords && fetched == 0)
+            {
+                throw new InvalidOperationException(
+                    $"{DatasetKey} import returned no source rows; keeping existing data");
+            }
+
             if (RequiresUsableRecords && inserted + updated == 0 && fetched + rejected > 0)
             {
                 throw new InvalidOperationException(

@@ -19,11 +19,13 @@ public class OffLeashAreaImporter : BaseImporter
 
     public override string DatasetKey => "off_leash_areas";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
         var neighbourhoods = await _db.Neighbourhoods.Where(n => n.IsResidential).ToListAsync(cancellationToken);
-        var existingSet = (await _db.Amenities.Where(a => a.SourceKey == DatasetKey).Select(a => a.SourceRecordId).ToListAsync(cancellationToken)).ToHashSet();
+        await _db.Amenities.Where(a => a.SourceKey == DatasetKey).ExecuteDeleteAsync(cancellationToken);
         var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
         foreach (var m in metrics) { m.OffLeashAreaCount = 0; m.NearestOffLeashAreaMetres = null; }
 
@@ -41,7 +43,6 @@ public class OffLeashAreaImporter : BaseImporter
                 try
                 {
                     var recordId = feature.Attributes["objectid"]?.ToString() ?? Guid.NewGuid().ToString();
-                    if (existingSet.Contains(recordId)) continue;
 
                     var name = feature.Attributes.Exists("name")
                         ? feature.Attributes["name"]?.ToString() ?? "Off-Leash Area"

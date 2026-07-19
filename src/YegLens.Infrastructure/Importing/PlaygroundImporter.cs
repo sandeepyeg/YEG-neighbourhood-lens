@@ -20,6 +20,8 @@ public class PlaygroundImporter : BaseImporter
 
     public override string DatasetKey => "playgrounds";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
@@ -28,6 +30,7 @@ public class PlaygroundImporter : BaseImporter
         foreach (var m in metrics) { m.PlaygroundsCount = 0; m.AccessiblePlaygroundsCount = 0; }
 
         var fetched = 0;
+        var updated = 0;
         var rejected = 0;
 
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken))
@@ -50,11 +53,12 @@ public class PlaygroundImporter : BaseImporter
                     if (m == null) continue;
                     m.PlaygroundsCount++;
                     if (isAccessible) m.AccessiblePlaygroundsCount++;
+                    updated++;
                 }
                 catch { rejected++; }
             }
         }
         await _db.SaveChangesAsync(cancellationToken);
-        return (fetched, 0, metrics.Count, rejected);
+        return (fetched, 0, updated, rejected);
     }
 }

@@ -19,11 +19,13 @@ public class PublicWashroomImporter : BaseImporter
 
     public override string DatasetKey => "public_washrooms";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
         var neighbourhoods = await _db.Neighbourhoods.Where(n => n.IsResidential).ToListAsync(cancellationToken);
-        var existingSet = (await _db.Amenities.Where(a => a.SourceKey == DatasetKey).Select(a => a.SourceRecordId).ToListAsync(cancellationToken)).ToHashSet();
+        await _db.Amenities.Where(a => a.SourceKey == DatasetKey).ExecuteDeleteAsync(cancellationToken);
         var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
         foreach (var m in metrics) { m.PublicWashroomCount = 0; m.AccessibleAmenityCount = 0; }
 
@@ -39,7 +41,6 @@ public class PublicWashroomImporter : BaseImporter
                 try
                 {
                     var recordId = GS(record, ":id") ?? Guid.NewGuid().ToString();
-                    if (existingSet.Contains(recordId)) continue;
                     var name = GS(record, "name") ?? GS(record, "location") ?? "Public Washroom";
                     var lat = GD(record, "latitude"); var lng = GD(record, "longitude");
                     var hours = GS(record, "hours") ?? GS(record, "operating_hours");

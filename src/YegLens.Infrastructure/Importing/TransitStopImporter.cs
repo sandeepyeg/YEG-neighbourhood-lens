@@ -20,6 +20,8 @@ public class TransitStopImporter : BaseImporter
 
     public override string DatasetKey => "transit_stops";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
@@ -28,6 +30,7 @@ public class TransitStopImporter : BaseImporter
         foreach (var m in metrics) { m.TransitStopsCount = 0; m.TransitStopsPerSqKm = 0; }
 
         var fetched = 0;
+        var updated = 0;
         var rejected = 0;
         var counts = new Dictionary<Guid, int>();
 
@@ -42,6 +45,7 @@ public class TransitStopImporter : BaseImporter
                     var lat = record.TryGetProperty("stop_lat", out var la) && la.ValueKind != JsonValueKind.Null ? (la.ValueKind == JsonValueKind.Number ? la.GetDouble() : (double.TryParse(la.GetString(), out var parsedLat) ? parsedLat : 0)) : 0;
                     var lng = record.TryGetProperty("stop_lon", out var lo) && lo.ValueKind != JsonValueKind.Null ? (lo.ValueKind == JsonValueKind.Number ? lo.GetDouble() : (double.TryParse(lo.GetString(), out var parsedLng) ? parsedLng : 0)) : 0;
                     if (lat == 0 && lng == 0) { rejected++; continue; }
+                    updated++;
                     foreach (var nbh in neighbourhoods)
                     {
                         var dLat = (lat - nbh.CentroidLat) * 111.32;
@@ -65,6 +69,6 @@ public class TransitStopImporter : BaseImporter
                 m.TransitStopsPerSqKm = Math.Round(count / nbh.AreaSqKm, 1);
         }
         await _db.SaveChangesAsync(cancellationToken);
-        return (fetched, 0, metrics.Count, rejected);
+        return (fetched, 0, updated, rejected);
     }
 }

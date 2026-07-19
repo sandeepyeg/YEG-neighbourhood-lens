@@ -23,6 +23,8 @@ public class DevelopmentPermitImporter : BaseImporter
 
     public override string DatasetKey => "development_permits";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
@@ -86,6 +88,6 @@ public class DevelopmentPermitImporter : BaseImporter
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-        return (fetched, 0, metrics.Count, rejected);
+        return (fetched, 0, neighbourhoodPermitCounts.Values.Sum(), rejected);
     }
 }

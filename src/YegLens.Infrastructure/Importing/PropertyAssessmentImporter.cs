@@ -23,6 +23,8 @@ public class PropertyAssessmentImporter : BaseImporter
 
     public override string DatasetKey => "current_assessments";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override bool ValidateColumns(SocrataMetadata metadata, params string[] required)
     {
         // Current assessment dataset IDs

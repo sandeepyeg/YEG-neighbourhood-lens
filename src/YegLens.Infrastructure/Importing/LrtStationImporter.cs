@@ -16,6 +16,8 @@ public class LrtStationImporter : BaseImporter
 
     public override string DatasetKey => "lrt_stations";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
@@ -47,6 +49,7 @@ public class LrtStationImporter : BaseImporter
                             neighbourhoods.First(n => n.Id == nbhId.Value).CentroidLng);
                         if (m.NearestLrtStationMetres == null || distKm * 1000 < m.NearestLrtStationMetres)
                             m.NearestLrtStationMetres = distKm * 1000;
+                        updated++;
                     }
                 }
                 catch { rejected++; }

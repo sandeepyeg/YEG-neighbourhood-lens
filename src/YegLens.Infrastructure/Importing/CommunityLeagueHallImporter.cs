@@ -23,16 +23,16 @@ public class CommunityLeagueHallImporter : BaseImporter
 
     public override string DatasetKey => "community_league_halls";
 
+    protected override bool RequiresUsableRecords => true;
+
     protected override async Task<(int, int, int, int)> ImportDataAsync(
         SocrataMetadata metadata, ImportBatch batch, CancellationToken cancellationToken)
     {
         var neighbourhoods = await _db.Neighbourhoods.Where(n => n.IsResidential).ToListAsync(cancellationToken);
 
-        var existingRows = await _db.Amenities
+        await _db.Amenities
             .Where(a => a.SourceKey == DatasetKey)
-            .Select(a => a.SourceRecordId)
-            .ToListAsync(cancellationToken);
-        var existingSet = existingRows.ToHashSet();
+            .ExecuteDeleteAsync(cancellationToken);
 
         var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
         foreach (var m in metrics) { m.CommunityHallCount = 0; m.NearestCommunityHallMetres = null; }
@@ -48,7 +48,6 @@ public class CommunityLeagueHallImporter : BaseImporter
                 try
                 {
                     var recordId = GetString(record, ":id") ?? Guid.NewGuid().ToString();
-                    if (existingSet.Contains(recordId)) continue;
 
                     var name = GetString(record, "league_name") ?? GetString(record, "name") ?? "Unknown Hall";
                     var lat = GetDouble(record, "latitude");

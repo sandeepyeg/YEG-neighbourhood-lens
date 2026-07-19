@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, signal, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { MetricCardComponent } from '../../shared/components/metric-card/metric-card.component';
@@ -57,590 +57,451 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
           </div>
         </section>
 
-        <!-- Dashboard Body -->
-        <section class="section-dashboard container">
-          <!-- Sidebar Navigation -->
-          <aside class="dashboard-sidebar">
-            <div class="sidebar-inner glass-card">
-              <button class="sidebar-link" [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
-                <span class="link-icon">📋</span>
-                <span class="link-text">Overview & Fit</span>
-              </button>
-              <button class="sidebar-link" [class.active]="activeTab() === 'housing'" (click)="activeTab.set('housing')">
-                <span class="link-icon">🏠</span>
-                <span class="link-text">Housing & Growth</span>
-              </button>
-              <button class="sidebar-link" [class.active]="activeTab() === 'amenities'" (click)="activeTab.set('amenities')">
-                <span class="link-icon">🌲</span>
-                <span class="link-text">Amenities & Parks</span>
-              </button>
-              <button class="sidebar-link" [class.active]="activeTab() === 'transit'" (click)="activeTab.set('transit')">
-                <span class="link-icon">🚌</span>
-                <span class="link-text">Transit & Access</span>
-              </button>
-              <button class="sidebar-link" [class.active]="activeTab() === 'lifestyle'" (click)="activeTab.set('lifestyle')">
-                <span class="link-icon">🐾</span>
-                <span class="link-text">Lifestyle & Services</span>
-              </button>
+        <!-- Hubs Wrapper -->
+        <div class="hubs-wrapper container">
+          
+          <!-- HUB 1: SUMMARY & FIT -->
+          <section id="summary" class="hub-section">
+            <div class="hub-header">
+              <span class="hub-tag">Hub 1</span>
+              <h2 class="hub-title">Summary & Personal Fit</h2>
+              <p class="hub-desc">Get an overview of this community, match it to your personal preferences, and view active construction disruptions.</p>
             </div>
-          </aside>
 
-          <!-- Dashboard Content -->
-          <div class="dashboard-content">
-            <!-- TAB 1: OVERVIEW & FIT -->
-            @if (activeTab() === 'overview') {
-              <div class="tab-panel animate-fade-in">
-                <!-- Summary Card -->
-                @if (hasSummary(data)) {
-                  <div class="brief-box glass-card">
-                    <h2 class="panel-section-title">Plain-Language Brief</h2>
-                    
-                    @if (data.summary.overview) {
-                      <p class="brief-overview">{{ data.summary.overview }}</p>
-                    }
-
-                    <div class="brief-grid">
-                      @if (data.summary.strengths.length) {
-                        <div class="brief-col">
-                          <h3 class="brief-subheading text-emerald">✅ Key Strengths</h3>
-                          <ul class="brief-list">
-                            @for (s of data.summary.strengths; track s) {
-                              <li class="brief-item">
-                                <span class="bullet-icon check-bullet">✓</span>
-                                <span>{{ s }}</span>
-                              </li>
-                            }
-                          </ul>
-                        </div>
-                      }
-
-                      @if (data.summary.tradeoffs.length) {
-                        <div class="brief-col">
-                          <h3 class="brief-subheading text-coral">⚠️ Potential Trade-offs</h3>
-                          <ul class="brief-list">
-                            @for (t of data.summary.tradeoffs; track t) {
-                              <li class="brief-item">
-                                <span class="bullet-icon warn-bullet">!</span>
-                                <span>{{ t }}</span>
-                              </li>
-                            }
-                          </ul>
-                        </div>
-                      }
-                    </div>
-
-                    @if (data.summary.recentChanges.length || data.summary.verificationItems.length) {
-                      <div class="brief-grid border-top">
-                        @if (data.summary.recentChanges.length) {
-                          <div class="brief-col">
-                            <h3 class="brief-subheading">🔄 Recent Changes</h3>
-                            <ul class="brief-list dotted">
-                              @for (c of data.summary.recentChanges; track c) {
-                                <li>{{ c }}</li>
-                              }
-                            </ul>
-                          </div>
-                        }
-
-                        @if (data.summary.verificationItems.length) {
-                          <div class="brief-col">
-                            <h3 class="brief-subheading">🔍 What to Verify</h3>
-                            <ul class="brief-list dotted">
-                              @for (v of data.summary.verificationItems; track v) {
-                                <li>{{ v }}</li>
-                              }
-                            </ul>
-                          </div>
-                        }
-                      </div>
-                    }
-
-                    @if (data.summary.dataLimitations) {
-                      <p class="brief-limitations">
-                        <strong>Data Limitations:</strong> {{ data.summary.dataLimitations }}
-                      </p>
-                    }
-                  </div>
-                }
-
-                <!-- Fit Builder -->
-                <div class="fit-builder-wrapper glass-card">
-                  <app-personal-fit-builder
-                    [slug]="data.neighbourhood.slug"
-                    [percentiles]="data.percentiles"
-                  />
-                </div>
-
-                <!-- Active Disruptions -->
-                <div class="disruptions-wrapper glass-card">
-                  <h2 class="panel-section-title">Traffic & Construction Disruptions</h2>
-                  <p class="panel-section-desc">Active road closures or utility works inside the community boundaries.</p>
+            <!-- Side-by-side Brief and Disruptions -->
+            <div class="panel-split">
+              <!-- Brief Card -->
+              @if (hasSummary(data)) {
+                <div class="brief-box glass-card">
+                  <h3 class="panel-card-title">Plain-Language Brief</h3>
                   
-                  @if (data.disruptions.length) {
-                    <div class="disruption-list">
-                      @for (d of data.disruptions; track d.id) {
-                        <div class="disruption-card">
-                          <div class="disruption-status" [class.active]="d.status === 'Active'">{{ d.status }}</div>
-                          <div class="disruption-body">
-                            <div class="disruption-type">{{ d.type }}</div>
-                            <div class="disruption-desc">{{ d.description }}</div>
-                            <div class="disruption-dates">
-                              📅 {{ d.startDate | date:'dd MMM yyyy' }} —
-                              {{ d.finishDate ? (d.finishDate | date:'dd MMM yyyy') : 'Ongoing' }}
-                            </div>
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  } @else {
-                    <app-empty-state
-                      title="No active disruptions"
-                      description="No traffic disruptions are currently reported for this neighbourhood."
-                    />
+                  @if (data.summary.overview) {
+                    <p class="brief-overview">{{ data.summary.overview }}</p>
                   }
-                </div>
-              </div>
-            }
 
-            <!-- TAB 2: HOUSING & GROWTH -->
-            @if (activeTab() === 'housing') {
-              <div class="tab-panel animate-fade-in">
-                <!-- Housing Cards Grid -->
-                <div class="panel-grid-3">
-                  <app-metric-card
-                    [value]="housingMetricValue(data, formatCurrency(data.housing.medianAssessedValue))"
-                    label="Median assessed value"
-                    [percentile]="hasLowHousingSample(data) ? null : (1 - data.percentiles['medianAssessedValue']) * 100"
-                    [subtitle]="hasLowHousingSample(data) ? housingSampleNote(data) : 'Middle 50%: ' + formatCurrency(data.housing.lowerQuartileValue) + ' – ' + formatCurrency(data.housing.upperQuartileValue)"
-                    [color]="'var(--prairie-500)'"
-                  />
-                  <app-metric-card
-                    [value]="housingMetricValue(data, formatYear(data.housing.medianYearBuilt))"
-                    label="Typical year built"
-                    [percentile]="hasLowHousingSample(data) ? null : data.percentiles['medianYearBuilt'] * 100"
-                    [color]="'var(--prairie-500)'"
-                  />
-                  <app-metric-card
-                    [value]="data.development.buildingPermits12Months"
-                    label="Building permits (12 months)"
-                    [percentile]="data.percentiles['buildingPermits12Months'] * 100"
-                    [color]="'var(--prairie-500)'"
-                  />
-                </div>
-
-                <!-- Assessments & Mix Details -->
-                <div class="panel-split glass-card">
-                  <!-- Trend Chart -->
-                  <div class="split-col">
-                    <h3 class="panel-card-title">Assessment Value Trend</h3>
-                    <p class="panel-card-desc">Median property values mapped over calendar years.</p>
-                    
-                    @if (!hasLowHousingSample(data) && data.housing.assessmentTrend.length) {
-                      <div class="trend-bars-container">
-                        <div class="trend-bars">
-                          @for (point of data.housing.assessmentTrend; track point.year) {
-                            <div class="trend-bar-wrapper">
-                              <div class="trend-value">{{ formatCurrency(point.medianValue) }}</div>
-                              <div
-                                class="trend-bar"
-                                [style.height]="(point.medianValue / maxAssessment(data) * 130) + 'px'"
-                              ></div>
-                              <div class="trend-year">{{ point.year }}</div>
-                            </div>
+                  <div class="brief-grid">
+                    @if (data.summary.strengths.length) {
+                      <div class="brief-col">
+                        <h4 class="brief-subheading text-emerald">✅ Key Strengths</h4>
+                        <ul class="brief-list">
+                          @for (s of data.summary.strengths; track s) {
+                            <li class="brief-item">
+                              <span class="bullet-icon check-bullet">✓</span>
+                              <span>{{ s }}</span>
+                            </li>
                           }
-                        </div>
+                        </ul>
                       </div>
-                    } @else {
-                      <app-empty-state
-                        title="Limited housing sample"
-                        [description]="housingSampleNote(data)"
-                      />
+                    }
+
+                    @if (data.summary.tradeoffs.length) {
+                      <div class="brief-col">
+                        <h4 class="brief-subheading text-coral">⚠️ Potential Trade-offs</h4>
+                        <ul class="brief-list">
+                          @for (t of data.summary.tradeoffs; track t) {
+                            <li class="brief-item">
+                              <span class="bullet-icon warn-bullet">!</span>
+                              <span>{{ t }}</span>
+                            </li>
+                          }
+                        </ul>
+                      </div>
                     }
                   </div>
 
-                  <!-- Account Mix -->
-                  <div class="split-col">
-                    <h3 class="panel-card-title">Estimated Account Mix</h3>
-                    <p class="panel-card-desc">Categorization of residential accounts on the property register.</p>
-                    
-                    @if (hasHousingTypeData(data) && !hasLowHousingSample(data)) {
-                      <div class="type-bars">
-                        <div class="type-row">
-                          <span class="type-label">One account per address (Detached)</span>
-                          <div class="type-track">
-                            <div class="type-fill" [style.width.%]="percentageWidth(data.housing.singleDetachedPercentage)"></div>
-                          </div>
-                          <span class="type-pct">{{ formatPercent(data.housing.singleDetachedPercentage) }}</span>
+                  @if (data.summary.recentChanges.length || data.summary.verificationItems.length) {
+                    <div class="brief-grid border-top">
+                      @if (data.summary.recentChanges.length) {
+                        <div class="brief-col">
+                          <h4 class="brief-subheading">🔄 Recent Changes</h4>
+                          <ul class="brief-list dotted">
+                            @for (c of data.summary.recentChanges; track c) {
+                              <li>{{ c }}</li>
+                            }
+                          </ul>
                         </div>
-                        <div class="type-row">
-                          <span class="type-label">Small multi-unit address (Row/Duplex)</span>
-                          <div class="type-track">
-                            <div class="type-fill type-rowhouse" [style.width.%]="percentageWidth(data.housing.rowHousePercentage)"></div>
-                          </div>
-                          <span class="type-pct">{{ formatPercent(data.housing.rowHousePercentage) }}</span>
-                        </div>
-                        <div class="type-row">
-                          <span class="type-label">Suite or large multi-unit (Apartment)</span>
-                          <div class="type-track">
-                            <div class="type-fill type-apartment" [style.width.%]="percentageWidth(data.housing.apartmentPercentage)"></div>
-                          </div>
-                          <span class="type-pct">{{ formatPercent(data.housing.apartmentPercentage) }}</span>
-                        </div>
-                      </div>
-                      <p class="access-note">
-                        Estimated from residential assessment accounts grouped by civic address. This is not an official structure-type field.
-                      </p>
-                    } @else {
-                      <app-empty-state
-                        title="Account mix unavailable"
-                        [description]="hasLowHousingSample(data) ? housingSampleNote(data) : 'The current assessment source does not provide enough residential account detail to estimate this mix.'"
-                      />
-                    }
-                    <div class="housing-extra">
-                      <span>🏛️ <strong>{{ data.housing.residentialPropertyCount.toLocaleString() }}</strong> properties</span>
-                      <span>🚗 <strong>{{ formatPercent(data.housing.garagePercentage) }}</strong> with garage</span>
-                    </div>
-                  </div>
-                </div>
+                      }
 
-                <!-- Development Activity & Permits -->
-                <div class="development-box glass-card">
-                  <h3 class="panel-section-title">Development Activity</h3>
-                  <div class="panel-grid-4">
-                    <div class="dev-stat-card">
-                      <span class="dev-stat-lbl">Development Permits</span>
-                      <span class="dev-stat-val">{{ data.development.developmentPermits12Months }}</span>
-                      <span class="dev-stat-sub">Past 12 months</span>
-                    </div>
-                    <div class="dev-stat-card">
-                      <span class="dev-stat-lbl">Units Added</span>
-                      <span class="dev-stat-val">{{ data.development.unitsAdded12Months }}</span>
-                      <span class="dev-stat-sub">New residences built</span>
-                    </div>
-                    <div class="dev-stat-card">
-                      <span class="dev-stat-lbl">Building Permits</span>
-                      <span class="dev-stat-val">{{ data.development.buildingPermits24Months }}</span>
-                      <span class="dev-stat-sub">Past 24 months</span>
-                    </div>
-                    <div class="dev-stat-card">
-                      <span class="dev-stat-lbl">Activity Trend</span>
-                      <span class="dev-stat-val trend-val-indicator" [class]="data.development.trend">{{ data.development.trend }}</span>
-                      <span class="dev-stat-sub">Growth vector</span>
-                    </div>
-                  </div>
-
-                  @if (data.development.topCategories.length) {
-                    <div class="dev-categories">
-                      <h3>Top permit categories</h3>
-                      <ul>
-                        @for (cat of data.development.topCategories; track cat) {
-                          <li>{{ cat }}</li>
-                        }
-                      </ul>
+                      @if (data.summary.verificationItems.length) {
+                        <div class="brief-col">
+                          <h4 class="brief-subheading">🔍 What to Verify</h4>
+                          <ul class="brief-list dotted">
+                            @for (v of data.summary.verificationItems; track v) {
+                              <li>{{ v }}</li>
+                            }
+                          </ul>
+                        </div>
+                      }
                     </div>
                   }
+
+                  @if (data.summary.dataLimitations) {
+                    <p class="brief-limitations">
+                      <strong>Data Limitations:</strong> {{ data.summary.dataLimitations }}
+                    </p>
+                  }
+                </div>
+              }
+
+              <!-- Disruptions Wrapper -->
+              <div class="disruptions-wrapper glass-card">
+                <h3 class="panel-card-title">Construction & Road Closures</h3>
+                <p class="panel-card-desc">Active road closures or utility works inside the community boundaries.</p>
+                
+                @if (data.disruptions.length) {
+                  <div class="disruption-list">
+                    @for (d of data.disruptions; track d.id) {
+                      <div class="disruption-card">
+                        <div class="disruption-status" [class.active]="d.status === 'Active'">{{ d.status }}</div>
+                        <div class="disruption-body">
+                          <div class="disruption-type">{{ d.type }}</div>
+                          <div class="disruption-desc">{{ d.description }}</div>
+                          <div class="disruption-dates">
+                            📅 {{ d.startDate | date:'dd MMM yyyy' }} —
+                            {{ d.finishDate ? (d.finishDate | date:'dd MMM yyyy') : 'Ongoing' }}
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <app-empty-state
+                    title="No active disruptions"
+                    description="No traffic disruptions are currently reported for this neighbourhood."
+                  />
+                }
+              </div>
+            </div>
+
+            <!-- Fit Builder (Full Width) -->
+            <div class="fit-builder-wrapper glass-card">
+              <app-personal-fit-builder
+                [slug]="data.neighbourhood.slug"
+                [percentiles]="data.percentiles"
+              />
+            </div>
+          </section>
+
+          <!-- HUB 2: HOUSING & GROWTH -->
+          <section id="housing" class="hub-section">
+            <div class="hub-header">
+              <span class="hub-tag">Hub 2</span>
+              <h2 class="hub-title">Housing & Growth</h2>
+              <p class="hub-desc">Review municipal property assessment records, estimated residential account distributions, and building permits.</p>
+            </div>
+
+            <!-- Housing Cards Grid -->
+            <div class="panel-grid-3">
+              <app-metric-card
+                [value]="housingMetricValue(data, formatCurrency(data.housing.medianAssessedValue))"
+                label="Median assessed value"
+                [percentile]="hasLowHousingSample(data) ? null : (1 - data.percentiles['medianAssessedValue']) * 100"
+                [subtitle]="hasLowHousingSample(data) ? housingSampleNote(data) : 'Middle 50%: ' + formatCurrency(data.housing.lowerQuartileValue) + ' – ' + formatCurrency(data.housing.upperQuartileValue)"
+                [color]="'var(--prairie-500)'"
+              />
+              <app-metric-card
+                [value]="housingMetricValue(data, formatYear(data.housing.medianYearBuilt))"
+                label="Typical year built"
+                [percentile]="hasLowHousingSample(data) ? null : data.percentiles['medianYearBuilt'] * 100"
+                [color]="'var(--prairie-500)'"
+              />
+              <app-metric-card
+                [value]="data.development.buildingPermits12Months"
+                label="Building permits (12 months)"
+                [percentile]="data.percentiles['buildingPermits12Months'] * 100"
+                [color]="'var(--prairie-500)'"
+              />
+            </div>
+
+            <!-- Trend and Mix side-by-side -->
+            <div class="panel-split">
+              <!-- Trend Chart -->
+              <div class="split-col glass-card">
+                <h3 class="panel-card-title">Assessment Value Trend</h3>
+                <p class="panel-card-desc">Median property values mapped over calendar years.</p>
+                
+                @if (!hasLowHousingSample(data) && data.housing.assessmentTrend.length) {
+                  <div class="trend-bars-container">
+                    <div class="trend-bars">
+                      @for (point of data.housing.assessmentTrend; track point.year) {
+                        <div class="trend-bar-wrapper">
+                          <div class="trend-value">{{ formatCurrency(point.medianValue) }}</div>
+                          <div
+                            class="trend-bar"
+                            [style.height]="(point.medianValue / maxAssessment(data) * 135) + 'px'"
+                          ></div>
+                          <div class="trend-year">{{ point.year }}</div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                } @else {
+                  <app-empty-state
+                    title="Limited housing sample"
+                    [description]="housingSampleNote(data)"
+                  />
+                }
+              </div>
+
+              <!-- Account Mix -->
+              <div class="split-col glass-card">
+                <h3 class="panel-card-title">Estimated Account Mix</h3>
+                <p class="panel-card-desc">Categorization of residential accounts on the property register.</p>
+                
+                @if (hasHousingTypeData(data) && !hasLowHousingSample(data)) {
+                  <div class="type-bars">
+                    <div class="type-row">
+                      <span class="type-label">One account per address (Detached)</span>
+                      <div class="type-track">
+                        <div class="type-fill" [style.width.%]="percentageWidth(data.housing.singleDetachedPercentage)"></div>
+                      </div>
+                      <span class="type-pct">{{ formatPercent(data.housing.singleDetachedPercentage) }}</span>
+                    </div>
+                    <div class="type-row">
+                      <span class="type-label">Small multi-unit address (Row/Duplex)</span>
+                      <div class="type-track">
+                        <div class="type-fill type-rowhouse" [style.width.%]="percentageWidth(data.housing.rowHousePercentage)"></div>
+                      </div>
+                      <span class="type-pct">{{ formatPercent(data.housing.rowHousePercentage) }}</span>
+                    </div>
+                    <div class="type-row">
+                      <span class="type-label">Suite or large multi-unit (Apartment)</span>
+                      <div class="type-track">
+                        <div class="type-fill type-apartment" [style.width.%]="percentageWidth(data.housing.apartmentPercentage)"></div>
+                      </div>
+                      <span class="type-pct">{{ formatPercent(data.housing.apartmentPercentage) }}</span>
+                    </div>
+                  </div>
+                  <p class="access-note">
+                    Estimated from residential assessment accounts grouped by civic address. This is not an official structure-type field.
+                  </p>
+                } @else {
+                  <app-empty-state
+                    title="Account mix unavailable"
+                    [description]="hasLowHousingSample(data) ? housingSampleNote(data) : 'The current assessment source does not provide enough residential account detail to estimate this mix.'"
+                  />
+                }
+                <div class="housing-extra">
+                  <span>🏛️ <strong>{{ data.housing.residentialPropertyCount.toLocaleString() }}</strong> properties</span>
+                  <span>🚗 <strong>{{ formatPercent(data.housing.garagePercentage) }}</strong> with garage</span>
                 </div>
               </div>
-            }
+            </div>
 
-            <!-- TAB 3: AMENITIES & PARKS -->
-            @if (activeTab() === 'amenities') {
-              <div class="tab-panel animate-fade-in">
-                <!-- Metrics Grid -->
-                <div class="panel-grid-3">
-                  <app-metric-card
-                    [value]="data.amenities.parks"
-                    label="Parks"
-                    [color]="'var(--spruce-600)'"
-                    [percentile]="data.percentiles['parks'] * 100"
-                  />
-                  <app-metric-card
-                    [value]="data.amenities.playgrounds"
-                    label="Playgrounds"
-                    [percentile]="data.percentiles['playgrounds'] * 100"
-                    [color]="'var(--spruce-600)'"
-                  />
-                  <app-metric-card
-                    [value]="data.amenities.accessiblePlaygrounds"
-                    label="Accessible playgrounds"
-                    [percentile]="data.percentiles['accessiblePlaygrounds'] * 100"
-                    [color]="'var(--spruce-600)'"
-                  />
+            <!-- Development Activity -->
+            <div class="development-box glass-card">
+              <h3 class="panel-section-title">Development Activity</h3>
+              <div class="panel-grid-4">
+                <div class="dev-stat-card">
+                  <span class="dev-stat-lbl">Development Permits</span>
+                  <span class="dev-stat-val">{{ data.development.developmentPermits12Months }}</span>
+                  <span class="dev-stat-sub">Past 12 months</span>
+                </div>
+                <div class="dev-stat-card">
+                  <span class="dev-stat-lbl">Units Added</span>
+                  <span class="dev-stat-val">{{ data.development.unitsAdded12Months }}</span>
+                  <span class="dev-stat-sub">New residences built</span>
+                </div>
+                <div class="dev-stat-card">
+                  <span class="dev-stat-lbl">Building Permits</span>
+                  <span class="dev-stat-val">{{ data.development.buildingPermits24Months }}</span>
+                  <span class="dev-stat-sub">Past 24 months</span>
+                </div>
+                <div class="dev-stat-card">
+                  <span class="dev-stat-lbl">Activity Trend</span>
+                  <span class="dev-stat-val trend-val-indicator" [class]="data.development.trend">{{ data.development.trend }}</span>
+                  <span class="dev-stat-sub">Growth vector</span>
+                </div>
+              </div>
+
+              @if (data.development.topCategories.length) {
+                <div class="dev-categories">
+                  <h3>Top permit categories</h3>
+                  <ul>
+                    @for (cat of data.development.topCategories; track cat) {
+                      <li>{{ cat }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          </section>
+
+          <!-- HUB 3: AMENITIES & CONNECTIVITY -->
+          <section id="amenities" class="hub-section">
+            <div class="hub-header">
+              <span class="hub-tag">Hub 3</span>
+              <h2 class="hub-title">Amenities & Connectivity</h2>
+              <p class="hub-desc">Review local parks, playgrounds, recreation facilities, transit access density, cycling routes, and school proximity.</p>
+            </div>
+
+            <!-- Combined Grid of Sub-groups -->
+            <div class="panel-split">
+              <!-- Outdoor & Leisure Group -->
+              <div class="split-col glass-card">
+                <h3 class="panel-card-title">🌲 Outdoor Spaces & Leisure</h3>
+                <p class="panel-card-desc">Municipal green spaces, recreational facilities, and sports setups.</p>
+                
+                <div class="panel-grid-2">
+                  <app-metric-card [value]="data.amenities.parks" label="Parks" [color]="'var(--spruce-600)'" />
+                  <app-metric-card [value]="data.amenities.playgrounds" label="Playgrounds" [color]="'var(--spruce-600)'" />
+                  <app-metric-card [value]="data.familyAmenities?.sportsFields ?? 0" label="Sports fields" [color]="'var(--spruce-600)'" />
+                  <app-metric-card [value]="data.familyAmenities?.tennisCourts ?? 0" label="Tennis courts" [color]="'var(--spruce-600)'" />
                 </div>
 
-                <!-- Recreation Facilities & Leisure -->
-                <div class="recreation-box glass-card">
-                  <h2 class="panel-section-title">Recreation & Leisure Facilities</h2>
-                  
-                  @if (hasImportedSource(data, ['nz3t-vyg3', 'kaps-rk7z', 'jyra-si4k', 'my5s-s4eh', 'gngq-scch', 'h5ce-uubp'])) {
-                    <div class="panel-grid-3">
-                      <app-metric-card
-                        [value]="data.recreation?.facilityCount ?? 0"
-                        label="Recreation facilities"
-                        [percentile]="(data.percentiles['recreationFacility'] ?? 0) * 100"
-                        [color]="'var(--river-500)'"
-                      />
-                      <app-metric-card
-                        [value]="data.community?.hallCount ?? 0"
-                        label="Community league halls"
-                        [color]="'var(--prairie-500)'"
-                      />
-                      <app-metric-card
-                        [value]="data.familyAmenities?.sprayParks ?? 0"
-                        label="Spray parks"
-                        [percentile]="(data.percentiles['sprayPark'] ?? 0) * 100"
-                        [color]="'var(--sky-300)'"
-                      />
-                      <app-metric-card
-                        [value]="data.familyAmenities?.outdoorPools ?? 0"
-                        label="Outdoor pools"
-                        [color]="'var(--sky-300)'"
-                      />
-                      <app-metric-card
-                        [value]="data.familyAmenities?.sportsFields ?? 0"
-                        label="Sports fields"
-                        [percentile]="(data.percentiles['sportsField'] ?? 0) * 100"
-                        [color]="'var(--spruce-600)'"
-                      />
-                      <app-metric-card
-                        [value]="data.familyAmenities?.tennisCourts ?? 0"
-                        label="Tennis courts"
-                        [color]="'var(--spruce-600)'"
-                      />
+                @if (hasImportedSource(data, ['nz3t-vyg3', 'kaps-rk7z', 'jyra-si4k', 'my5s-s4eh', 'gngq-scch', 'h5ce-uubp'])) {
+                  <div class="sub-group-section border-top">
+                    <h4 class="sub-group-title">Recreation Centres & Halls</h4>
+                    <div class="panel-grid-2">
+                      <app-metric-card [value]="data.recreation?.facilityCount ?? 0" label="Rec Facilities" [color]="'var(--river-500)'" />
+                      <app-metric-card [value]="data.community?.hallCount ?? 0" label="Community Halls" [color]="'var(--prairie-500)'" />
+                      <app-metric-card [value]="data.familyAmenities?.sprayParks ?? 0" label="Spray Parks" [color]="'var(--sky-300)'" />
+                      <app-metric-card [value]="data.familyAmenities?.outdoorPools ?? 0" label="Outdoor Pools" [color]="'var(--sky-300)'" />
                     </div>
                     @if (data.familyAmenities?.greenShackInfo) {
                       <p class="access-note info-alert">ℹ️ {{ data.familyAmenities!.greenShackInfo }}</p>
                     }
-                  } @else {
-                    <app-empty-state
-                      title="Recreation data pending"
-                      description="Recreation facility data has not been imported yet."
-                    />
-                  }
-                </div>
-
-                <!-- Education & Knowledge Access -->
-                <div class="schools-box glass-card">
-                  <h2 class="panel-section-title">Schools & Library Distance</h2>
-                  <div class="panel-grid-2">
-                    <app-metric-card
-                      [value]="data.amenities.schoolsNearby"
-                      label="Schools nearby (within 3km)"
-                      [subtitle]="data.amenities.schools + ' schools inside boundary'"
-                      [color]="'var(--sky-300)'"
-                    />
-                    <app-metric-card
-                      [value]="data.amenities.librariesNearby"
-                      label="Libraries nearby (within 3km)"
-                      [subtitle]="data.amenities.libraries + ' libraries inside boundary'"
-                      [color]="'var(--sky-300)'"
-                    />
                   </div>
-                  @if (data.amenities.nearestLibraryKm !== null) {
-                    <p class="access-note">
-                      📍 Nearest library is approximately <strong>{{ data.amenities.nearestLibraryKm }} km</strong> from the neighbourhood center.
-                    </p>
-                  }
-                </div>
+                }
               </div>
-            }
 
-            <!-- TAB 4: TRANSIT & ACCESS -->
-            @if (activeTab() === 'transit') {
-              <div class="tab-panel animate-fade-in">
-                <!-- Transit Metrics Grid -->
-                <div class="panel-grid-3">
-                  <app-metric-card
-                    [value]="data.amenities.transitStops"
-                    label="Bus stops inside community"
-                    [percentile]="(data.percentiles['transitStopsPerSqKm'] ?? 0) * 100"
-                    [color]="'var(--river-500)'"
-                  />
-                  <app-metric-card
-                    [value]="data.transit?.lrtStationCount ?? 0"
-                    label="LRT stations inside community"
-                    [percentile]="(data.transit?.lrtStationCount ?? 0) > 0 ? (data.percentiles['transitStopsPlusLrt'] ?? 0) * 100 : null"
-                    [color]="'var(--river-500)'"
-                  />
-                  <app-metric-card
-                    [value]="formatDistanceKm(data.cycling?.bikeRouteLengthKm)"
-                    [unit]="'km'"
-                    label="Bike route paths length"
-                    [percentile]="(data.percentiles['bikeRoute'] ?? 0) * 100"
-                    [color]="'var(--spruce-600)'"
-                  />
+              <!-- Transit & Distance Group -->
+              <div class="split-col glass-card">
+                <h3 class="panel-card-title">🚌 Transit & municipal Access</h3>
+                <p class="panel-card-desc">Municipal bus networks, LRT station benchmarks, and bike lane routes.</p>
+                
+                <div class="panel-grid-2">
+                  <app-metric-card [value]="data.amenities.transitStops" label="Bus stops" [color]="'var(--river-500)'" />
+                  <app-metric-card [value]="data.transit?.lrtStationCount ?? 0" label="LRT stations" [color]="'var(--river-500)'" />
+                  <app-metric-card [value]="formatDistanceKm(data.cycling?.bikeRouteLengthKm)" [unit]="'km'" label="Cycling paths" [color]="'var(--spruce-600)'" />
+                  <app-metric-card [value]="data.accessibility?.accessibleAmenities ?? 0" label="Accessible washrooms" [color]="'var(--river-500)'" />
                 </div>
 
-                <!-- Centroid Distances -->
+                <!-- Distance indicators -->
                 @if (data.transit?.nearestLrtMetres != null || data.cycling?.nearestRouteMetres != null) {
-                  <div class="distances-card glass-card">
-                    <h3 class="panel-card-title">Access Benchmarks</h3>
-                    <ul class="brief-list dotted">
+                  <div class="sub-group-section border-top">
+                    <h4 class="sub-group-title">Nearest Transit Benchmarks</h4>
+                    <ul class="brief-list dotted compact-list">
                       @if (data.transit?.nearestLrtMetres != null) {
-                        <li>Nearest LRT station is roughly <strong>{{ (data.transit!.nearestLrtMetres! / 1000) | number:'1.1-1' }} km</strong> away.</li>
+                        <li>Nearest LRT: <strong>{{ (data.transit!.nearestLrtMetres! / 1000) | number:'1.1-1' }} km</strong> away</li>
                       }
                       @if (data.cycling?.nearestRouteMetres != null) {
-                        <li>Nearest municipal cycling route path is roughly <strong>{{ (data.cycling!.nearestRouteMetres! / 1000) | number:'1.1-1' }} km</strong> away.</li>
+                        <li>Nearest cycling track: <strong>{{ (data.cycling!.nearestRouteMetres! / 1000) | number:'1.1-1' }} km</strong> away</li>
                       }
                     </ul>
-                    <p class="access-note">Distances measured straight-line from neighbourhood center, not a specific address.</p>
                   </div>
                 }
 
-                <!-- Accessibility Grid -->
-                <div class="accessibility-box glass-card">
-                  <h2 class="panel-section-title">Barrier-Free Accessibility</h2>
-                  @if (hasImportedSource(data, ['9nqb-w48x', 'fw8s-c5qn'])) {
-                    <div class="panel-grid-3">
-                      <app-metric-card
-                        [value]="data.amenities.accessiblePlaygrounds"
-                        label="Accessible playgrounds"
-                        [color]="'var(--river-500)'"
-                      />
-                      <app-metric-card
-                        [value]="data.accessibility?.accessibleAmenities ?? 0"
-                        label="Accessible public washrooms"
-                        [color]="'var(--river-500)'"
-                      />
-                      <app-metric-card
-                        [value]="data.accessibility?.washroomCount ?? 0"
-                        label="Total public washrooms"
-                        [color]="'var(--river-500)'"
-                      />
-                    </div>
-                    @if (data.accessibility?.hoursInfo) {
-                      <p class="access-note info-alert">ℹ️ {{ data.accessibility!.hoursInfo }}</p>
-                    }
-                  } @else {
-                    <app-empty-state
-                      title="Accessibility data pending"
-                      description="Accessibility information has not been imported yet."
-                    />
+                <!-- Schools & Libraries -->
+                <div class="sub-group-section border-top">
+                  <h4 class="sub-group-title">Schools & Libraries Proximity</h4>
+                  <div class="panel-grid-2">
+                    <app-metric-card [value]="data.amenities.schoolsNearby" label="Schools (within 3km)" [color]="'var(--sky-300)'" />
+                    <app-metric-card [value]="data.amenities.librariesNearby" label="Libraries (within 3km)" [color]="'var(--sky-300)'" />
+                  </div>
+                  @if (data.amenities.nearestLibraryKm !== null) {
+                    <p class="access-note">📍 Nearest library center is <strong>{{ data.amenities.nearestLibraryKm }} km</strong> away.</p>
                   }
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- HUB 4: LIFESTYLE & SERVICES -->
+          <section id="lifestyle" class="hub-section">
+            <div class="hub-header">
+              <span class="hub-tag">Hub 4</span>
+              <h2 class="hub-title">Lifestyle & Municipal Services</h2>
+              <p class="hub-desc">Review local pets licensing density, 311 request trends, winter route clearing, and registry source dates.</p>
+            </div>
+
+            <!-- Winter Route Banner -->
+            @if (data.winter?.activeSnowRoutes) {
+              <div class="winter-box glass-card">
+                <h3 class="panel-card-title text-sky">❄️ Winter Snow route clearing</h3>
+                <div class="winter-alert">
+                  <p class="winter-status"><strong>{{ data.winter!.activeSnowRoutes }}</strong> active snow-clearing routes currently scheduled.</p>
+                  <p class="winter-disclaimer">Parking rules apply. These parameters change according to city weather schedules.</p>
                 </div>
               </div>
             }
 
-            <!-- TAB 5: LIFESTYLE & SERVICES -->
-            @if (activeTab() === 'lifestyle') {
-              <div class="tab-panel animate-fade-in">
-                <!-- Winter Information Alerts -->
-                @if (data.winter?.activeSnowRoutes) {
-                  <div class="winter-box glass-card">
-                    <h2 class="panel-section-title text-sky">❄️ Winter Active Snow Routes</h2>
-                    <div class="winter-alert">
-                      <p class="winter-status"><strong>{{ data.winter!.activeSnowRoutes }}</strong> active snow-clearing routes in progress.</p>
-                      <p class="winter-disclaimer">Parking restrictions may apply. This status represents city schedules and changes dynamically.</p>
+            <!-- Grid of 311 and Pets -->
+            <div class="panel-split">
+              <!-- 311 service requests chart -->
+              <div class="split-col glass-card">
+                <h3 class="panel-card-title">311 Service Request Trends</h3>
+                <p class="panel-card-desc">Average requests submitted by residents compared directly with city averages.</p>
+                
+                <div class="service-list">
+                  @for (sr of data.serviceRequests; track sr.category) {
+                    <div class="service-row">
+                      <div class="service-name">{{ sr.category }}</div>
+                      <div class="service-bar-wrapper">
+                        <div
+                          class="service-bar"
+                          [style.width.%]="(sr.requestsPerThousand / maxRequests(data) * 100)"
+                        ></div>
+                      </div>
+                      <div class="service-value">
+                        {{ sr.requestsPerThousand }} per 1,000
+                        <span class="service-vs">(city avg: {{ sr.cityAveragePerThousand }})</span>
+                      </div>
+                    </div>
+                  }
+                </div>
+                <p class="access-note" style="margin-top: var(--space-4);">
+                  Request volume may reflect population density, reporting behaviors, or seasonal anomalies — not actual service quality.
+                </p>
+              </div>
+
+              <!-- Pet licensing & Canopy density -->
+              <div class="split-col glass-card">
+                <h3 class="panel-card-title">🐾 Pets & Urban Canopy</h3>
+                <p class="panel-card-desc">Local pet licensing registrations and tree count indicators.</p>
+
+                @if (hasImportedSource(data, ['5squ-mg4w'])) {
+                  <div class="panel-grid-2">
+                    <div class="pet-card">
+                      <span class="pet-icon-lbl">🐕 Licensed Dogs</span>
+                      <span class="pet-stat-val">{{ data.pets?.licensedDogs ?? 0 }}</span>
+                    </div>
+                    <div class="pet-card">
+                      <span class="pet-icon-lbl">🐈 Licensed Cats</span>
+                      <span class="pet-stat-val">{{ data.pets?.licensedCats ?? 0 }}</span>
                     </div>
                   </div>
                 }
 
-                <!-- Green Canopy / Trees -->
-                <div class="greenspace-box glass-card">
-                  <h2 class="panel-section-title">Green Space & Urban Canopy</h2>
-                  @if (hasImportedSource(data, ['eecg-fc54', 'ct88-r8tk'])) {
-                    <div class="panel-grid-3">
-                      <app-metric-card
-                        [value]="(data.greenSpace?.treeCount ?? 0).toLocaleString()"
-                        label="City-maintained trees"
-                        [percentile]="(data.percentiles['treeDensity'] ?? 0) * 100"
-                        [color]="'var(--spruce-600)'"
-                      />
-                      <app-metric-card
-                        [value]="formatNumber(data.greenSpace?.treesPerSqKm)"
-                        label="Trees per km²"
-                        [color]="'var(--spruce-600)'"
-                      />
-                      <app-metric-card
-                        [value]="formatSmallPercent(data.greenSpace?.naturalizedAreaPct)"
-                        [unit]="'%'"
-                        label="Naturalized areas"
-                        [percentile]="(data.greenSpace?.naturalizedAreaPct ?? 0) > 0 ? (data.percentiles['naturalizedArea'] ?? 0) * 100 : null"
-                        [color]="'var(--prairie-500)'"
-                      />
+                @if (hasImportedSource(data, ['eecg-fc54', 'ct88-r8tk'])) {
+                  <div class="sub-group-section border-top">
+                    <h4 class="sub-group-title">Municipal Tree Canopy</h4>
+                    <div class="panel-grid-2">
+                      <app-metric-card [value]="(data.greenSpace?.treeCount ?? 0).toLocaleString()" label="City Trees" [color]="'var(--spruce-600)'" />
+                      <app-metric-card [value]="formatSmallPercent(data.greenSpace?.naturalizedAreaPct)" [unit]="'%'" label="Naturalized Area" [color]="'var(--prairie-500)'" />
                     </div>
-                    @if (data.greenSpace?.limitations) {
-                      <p class="green-limitation">⚠️ {{ data.greenSpace!.limitations }}</p>
-                    }
-                  } @else {
-                    <app-empty-state
-                      title="Green space data pending"
-                      description="Tree and naturalized area data has not been imported yet."
-                    />
-                  }
-                </div>
-
-                <!-- Pet Licensing -->
-                <div class="pets-box glass-card">
-                  <h2 class="panel-section-title">🐾 Pet-Friendly Indicator</h2>
-                  <p class="panel-section-desc">Active pet registrations currently licensed in the community.</p>
-                  @if (hasImportedSource(data, ['5squ-mg4w'])) {
-                    <div class="panel-grid-4">
-                      <div class="pet-card">
-                        <span class="pet-icon-lbl">🐕 Licensed Dogs</span>
-                        <span class="pet-stat-val">{{ data.pets?.licensedDogs ?? 0 }}</span>
-                      </div>
-                      <div class="pet-card">
-                        <span class="pet-icon-lbl">🐈 Licensed Cats</span>
-                        <span class="pet-stat-val">{{ data.pets?.licensedCats ?? 0 }}</span>
-                      </div>
-                      <div class="pet-card">
-                        <span class="pet-icon-lbl">🐶 Dogs per 1,000</span>
-                        <span class="pet-stat-val">{{ formatNumber(data.pets?.dogsPerThousand) }}</span>
-                      </div>
-                      <div class="pet-card">
-                        <span class="pet-icon-lbl">🐱 Cats per 1,000</span>
-                        <span class="pet-stat-val">{{ formatNumber(data.pets?.catsPerThousand) }}</span>
-                      </div>
-                    </div>
-                  } @else {
-                    <app-empty-state
-                      title="Pet data pending"
-                      description="Pet licence data has not been imported yet."
-                    />
-                  }
-                </div>
-
-                <!-- 311 Service Requests -->
-                <div class="service-box glass-card">
-                  <h2 class="panel-section-title">311 Service Requests</h2>
-                  <p class="panel-section-desc">Average requests submitted by residents compared directly with city-wide averages.</p>
-                  
-                  <div class="service-list">
-                    @for (sr of data.serviceRequests; track sr.category) {
-                      <div class="service-row">
-                        <div class="service-name">{{ sr.category }}</div>
-                        <div class="service-bar-wrapper">
-                          <div
-                            class="service-bar"
-                            [style.width.%]="(sr.requestsPerThousand / maxRequests(data) * 100)"
-                          ></div>
-                        </div>
-                        <div class="service-value">
-                          {{ sr.requestsPerThousand }} per 1,000
-                          <span class="service-vs">(city avg: {{ sr.cityAveragePerThousand }})</span>
-                        </div>
-                      </div>
-                    }
                   </div>
-                </div>
-
-                <!-- Sources & Refresh Registry -->
-                <div class="sources-box glass-card">
-                  <h2 class="panel-section-title">Sources & Data Refresh Registry</h2>
-                  <div class="sources-list">
-                    @for (source of data.freshness.sources; track source.datasetId) {
-                      <div class="source-row">
-                        <app-source-link [source]="source"/>
-                        <span class="source-imported">Imported {{ source.importedUtc | date:'dd MMM yyyy' }}</span>
-                      </div>
-                    }
-                  </div>
-                </div>
+                }
               </div>
-            }
-          </div>
-        </section>
+            </div>
+
+            <!-- Dataset Freshness Sources (Registry) -->
+            <div class="sources-box glass-card">
+              <h3 class="panel-card-title">Sources & Data Refresh Registry</h3>
+              <p class="panel-card-desc">Municipal datasets sourced via the Edmonton Socrata catalog.</p>
+              
+              <div class="sources-list">
+                @for (source of data.freshness.sources; track source.datasetId) {
+                  <div class="source-row">
+                    <app-source-link [source]="source"/>
+                    <span class="source-imported">Imported {{ source.importedUtc | date:'dd MMM yyyy' }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+
+        </div>
       </main>
     } @else if (loadError()) {
       <app-error-state
@@ -660,7 +521,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     .detail-page {
       overflow-x: hidden;
       background: linear-gradient(180deg, rgba(247, 248, 244, 0.5) 0%, var(--color-bg) 100%);
-      padding-bottom: var(--space-20);
+      padding-bottom: var(--space-24);
     }
     .page-loading {
       min-height: calc(100vh - var(--header-height));
@@ -716,7 +577,6 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       padding: var(--space-12) 0 var(--space-10);
       overflow: hidden;
       border-bottom: 1px solid var(--color-border);
-      margin-bottom: var(--space-8);
     }
     .hero-bg {
       position: absolute;
@@ -788,72 +648,41 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       max-width: 780px;
       line-height: var(--leading-relaxed);
     }
-
-    //—— Dashboard grid layout
-    .section-dashboard {
-      display: grid;
-      grid-template-columns: 260px 1fr;
-      gap: var(--space-8);
-      align-items: flex-start;
-    }
-
-    //—— Sidebar Navigation
-    .dashboard-sidebar {
-      position: sticky;
-      top: calc(var(--header-height) + var(--space-4));
-      z-index: 10;
-    }
-    .sidebar-inner {
+    //—— Hubs Wrapper & Sections
+    .hubs-wrapper {
+      margin-top: var(--space-8);
       display: flex;
       flex-direction: column;
-      padding: var(--space-3);
-      border-radius: var(--radius-xl);
-      background: rgba(255, 255, 255, 0.7);
-      border: 1px solid var(--color-border);
-      box-shadow: var(--shadow-sm);
-      gap: var(--space-1);
+      gap: var(--space-16);
     }
-    .sidebar-link {
+    .hub-section {
+      scroll-margin-top: calc(var(--header-height) + 60px);
       display: flex;
-      align-items: center;
-      gap: var(--space-3);
-      padding: var(--space-3) var(--space-4);
-      background: transparent;
-      border: none;
-      border-radius: var(--radius-md);
-      cursor: pointer;
-      text-align: left;
-      font-family: var(--font-body);
-      font-weight: var(--weight-medium);
+      flex-direction: column;
+      gap: var(--space-6);
+    }
+    .hub-header {
+      border-bottom: 1px dashed var(--color-border);
+      padding-bottom: var(--space-4);
+    }
+    .hub-tag {
+      font-size: 10px;
+      font-weight: var(--weight-bold);
+      color: var(--color-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      display: inline-block;
+      margin-bottom: var(--space-1);
+    }
+    .hub-title {
+      font-size: var(--text-2xl);
+      font-weight: var(--weight-bold);
+      color: var(--ink-950);
+      margin-bottom: var(--space-1);
+    }
+    .hub-desc {
       font-size: var(--text-sm);
       color: var(--stone-700);
-      transition: all var(--duration-fast) var(--ease-out);
-      width: 100%;
-      &:hover {
-        background: rgba(255, 255, 255, 0.6);
-        color: var(--ink-950);
-        padding-left: var(--space-5);
-      }
-      &.active {
-        background: var(--color-primary);
-        color: var(--white);
-        box-shadow: 0 4px 10px rgba(26, 158, 170, 0.2);
-        font-weight: var(--weight-semibold);
-        &:hover {
-          padding-left: var(--space-4);
-          background: var(--color-primary);
-        }
-      }
-    }
-
-    //—— Content panels
-    .dashboard-content {
-      min-height: 500px;
-    }
-    .tab-panel {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-8);
     }
 
     //—— Reusable Layout Grids
@@ -865,7 +694,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     .panel-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: var(--space-5);
+      gap: var(--space-4);
     }
     .panel-grid-4 {
       display: grid;
@@ -874,20 +703,19 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
     .panel-split {
       display: grid;
-      grid-template-columns: 1fr 1.1fr;
+      grid-template-columns: 1fr 1fr;
       gap: var(--space-8);
-      padding: var(--space-8);
-      border-radius: var(--radius-xl);
-      background: var(--white);
-      border: 1px solid var(--color-border);
-      box-shadow: var(--shadow-sm);
+      align-items: stretch;
     }
     .split-col {
       display: flex;
       flex-direction: column;
+      height: 100%;
+      padding: var(--space-6);
+      box-sizing: border-box;
     }
     .panel-card-title {
-      font-size: var(--text-lg);
+      font-size: var(--text-base);
       font-weight: var(--weight-bold);
       margin-bottom: var(--space-1);
       color: var(--ink-950);
@@ -895,41 +723,43 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     .panel-card-desc {
       font-size: var(--text-xs);
       color: var(--stone-500);
-      margin-bottom: var(--space-6);
+      margin-bottom: var(--space-4);
     }
 
-    //—— TAB 1: Overview & Fit Styles
-    .brief-box {
+    //—— TAB 1: Summary & Fit Styles
+    .brief-box, .disruptions-wrapper {
+      padding: var(--space-6);
       background: var(--white);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-xl);
-      padding: var(--space-8);
       box-shadow: var(--shadow-sm);
+      height: 100%;
+      box-sizing: border-box;
     }
     .brief-overview {
-      font-size: var(--text-md);
+      font-size: var(--text-sm);
       line-height: var(--leading-relaxed);
       color: var(--color-text);
       font-weight: var(--weight-medium);
-      border-left: 4px solid var(--color-primary);
-      padding-left: var(--space-4);
-      margin-bottom: var(--space-6);
+      border-left: 3px solid var(--color-primary);
+      padding-left: var(--space-3);
+      margin-bottom: var(--space-5);
     }
     .brief-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: var(--space-6);
-      margin-bottom: var(--space-6);
+      gap: var(--space-5);
+      margin-bottom: var(--space-5);
       &.border-top {
         border-top: 1px solid var(--color-border);
-        padding-top: var(--space-6);
+        padding-top: var(--space-5);
         margin-bottom: 0;
       }
     }
     .brief-subheading {
-      font-size: var(--text-sm);
+      font-size: 11px;
       font-weight: var(--weight-bold);
-      margin-bottom: var(--space-4);
+      margin-bottom: var(--space-3);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
@@ -941,12 +771,12 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       margin: 0;
       display: flex;
       flex-direction: column;
-      gap: var(--space-3);
+      gap: var(--space-2);
       &.dotted {
         list-style-type: disc;
         padding-left: var(--space-4);
         li {
-          font-size: var(--text-sm);
+          font-size: var(--text-xs);
           color: var(--stone-700);
           line-height: var(--leading-relaxed);
         }
@@ -955,8 +785,8 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     .brief-item {
       display: flex;
       align-items: flex-start;
-      gap: var(--space-3);
-      font-size: var(--text-sm);
+      gap: var(--space-2);
+      font-size: var(--text-xs);
       color: var(--stone-700);
       line-height: 1.4;
     }
@@ -964,10 +794,10 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       border-radius: var(--radius-full);
-      font-size: var(--text-xs);
+      font-size: 10px;
       font-weight: var(--weight-bold);
       flex-shrink: 0;
       margin-top: 1px;
@@ -981,18 +811,18 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       color: var(--coral-500);
     }
     .brief-limitations {
-      margin-top: var(--space-6);
-      padding: var(--space-4) var(--space-5);
+      margin-top: var(--space-5);
+      padding: var(--space-3) var(--space-4);
       background: var(--stone-100);
       border-radius: var(--radius-lg);
-      font-size: var(--text-xs);
+      font-size: 11px;
       color: var(--stone-700);
       line-height: var(--leading-normal);
       border-left: 3px solid var(--stone-400);
     }
 
-    .fit-builder-wrapper, .disruptions-wrapper {
-      padding: var(--space-8);
+    .fit-builder-wrapper {
+      padding: var(--space-6);
       border-radius: var(--radius-xl);
       background: var(--white);
       border: 1px solid var(--color-border);
@@ -1003,25 +833,28 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
+      max-height: 380px;
+      overflow-y: auto;
+      padding-right: var(--space-1);
     }
     .disruption-card {
       display: flex;
-      gap: var(--space-4);
-      padding: var(--space-4) var(--space-5);
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
       background: var(--snow-50);
       border: 1px solid var(--color-border);
       border-left: 4px solid var(--color-accent-disruption);
       border-radius: var(--radius-md);
       transition: all var(--duration-normal);
       &:hover {
-        transform: translateX(4px);
+        transform: translateX(2px);
         background: var(--white);
         box-shadow: var(--shadow-sm);
       }
     }
     .disruption-status {
-      font-size: var(--text-xs);
-      padding: var(--space-1) var(--space-3);
+      font-size: 10px;
+      padding: var(--space-1) var(--space-2);
       border-radius: var(--radius-full);
       background: var(--stone-200);
       white-space: nowrap;
@@ -1039,18 +872,18 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
     .disruption-type {
       font-weight: var(--weight-bold);
-      font-size: var(--text-base);
+      font-size: var(--text-sm);
       margin-bottom: var(--space-1);
       color: var(--ink-950);
     }
     .disruption-desc {
-      font-size: var(--text-sm);
+      font-size: var(--text-xs);
       color: var(--color-text-secondary);
-      margin-bottom: var(--space-2);
+      margin-bottom: var(--space-1);
       line-height: var(--leading-normal);
     }
     .disruption-dates {
-      font-size: var(--text-xs);
+      font-size: 10px;
       color: var(--stone-500);
       font-weight: var(--weight-medium);
     }
@@ -1058,13 +891,14 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     //—— TAB 2: Housing Details Styles
     .trend-bars-container {
       margin-top: auto;
+      padding-top: var(--space-4);
     }
     .trend-bars {
       display: flex;
       align-items: flex-end;
       justify-content: space-around;
       gap: var(--space-4);
-      height: 190px;
+      height: 140px;
       padding-bottom: var(--space-2);
       border-bottom: 2px solid var(--stone-200);
     }
@@ -1076,12 +910,12 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
     .trend-value {
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 9px;
       font-weight: var(--weight-bold);
       color: var(--ink-900);
     }
     .trend-bar {
-      width: 48px;
+      width: 44px;
       background: linear-gradient(to top, var(--color-primary-light), var(--color-primary));
       border-radius: var(--radius-sm) var(--radius-sm) 0 0;
       transition: all var(--duration-normal) var(--ease-out);
@@ -1093,7 +927,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       }
     }
     .trend-year {
-      font-size: var(--text-xs);
+      font-size: 10px;
       color: var(--stone-500);
       font-weight: var(--weight-semibold);
     }
@@ -1101,8 +935,9 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     .type-bars {
       display: flex;
       flex-direction: column;
-      gap: var(--space-4);
-      margin-bottom: var(--space-4);
+      gap: var(--space-3);
+      margin-bottom: var(--space-2);
+      margin-top: var(--space-4);
     }
     .type-row {
       display: flex;
@@ -1110,15 +945,15 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       gap: var(--space-3);
     }
     .type-label {
-      font-size: var(--text-xs);
-      font-weight: var(--weight-semibold);
+      font-size: 10px;
+      font-weight: var(--weight-bold);
       color: var(--ink-950);
-      width: 170px;
+      width: 140px;
       flex-shrink: 0;
     }
     .type-track {
       flex: 1;
-      height: 10px;
+      height: 8px;
       background: var(--stone-100);
       border-radius: var(--radius-full);
       overflow: hidden;
@@ -1135,39 +970,39 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
     .type-pct {
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
+      font-size: 11px;
       font-weight: var(--weight-bold);
-      width: 40px;
+      width: 35px;
       text-align: right;
       color: var(--color-primary);
     }
     .housing-extra {
       display: flex;
       gap: var(--space-6);
-      margin-top: var(--space-6);
-      font-size: var(--text-xs);
+      margin-top: auto;
+      font-size: 11px;
       color: var(--stone-500);
       font-weight: var(--weight-medium);
       border-top: 1px solid var(--color-border);
       padding-top: var(--space-4);
     }
     .access-note {
-      font-size: 11px;
+      font-size: 10px;
       color: var(--stone-500);
       line-height: 1.4;
       &.info-alert {
         background: var(--sky-100);
-        padding: var(--space-3) var(--space-4);
+        padding: var(--space-2) var(--space-3);
         border-radius: var(--radius-md);
         color: var(--color-primary-hover);
-        font-weight: var(--weight-medium);
-        margin-top: var(--space-4);
+        font-weight: var(--weight-semibold);
+        margin-top: var(--space-3);
         border: 1px solid var(--sky-300);
       }
     }
 
     .development-box, .recreation-box, .schools-box, .accessibility-box, .distances-card, .greenspace-box, .pets-box, .service-box, .sources-box, .winter-box {
-      padding: var(--space-8);
+      padding: var(--space-6);
       border-radius: var(--radius-xl);
       background: var(--white);
       border: 1px solid var(--color-border);
@@ -1177,7 +1012,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     .dev-stat-card {
       background: var(--snow-50);
       border: 1px solid var(--color-border);
-      padding: var(--space-4);
+      padding: var(--space-3);
       border-radius: var(--radius-lg);
       display: flex;
       flex-direction: column;
@@ -1185,7 +1020,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       text-align: center;
     }
     .dev-stat-lbl {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: var(--weight-bold);
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -1194,13 +1029,13 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
     .dev-stat-val {
       font-family: var(--font-mono);
-      font-size: var(--text-2xl);
+      font-size: var(--text-xl);
       font-weight: var(--weight-bold);
       color: var(--ink-950);
       margin-bottom: var(--space-1);
       &.trend-val-indicator {
         font-family: var(--font-body);
-        font-size: var(--text-sm);
+        font-size: var(--text-xs);
         text-transform: capitalize;
         padding: var(--space-1) var(--space-3);
         border-radius: var(--radius-full);
@@ -1217,17 +1052,17 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       }
     }
     .dev-stat-sub {
-      font-size: 10px;
+      font-size: 9px;
       color: var(--stone-500);
     }
 
     .dev-categories {
-      margin-top: var(--space-6);
+      margin-top: var(--space-5);
       h3 {
-        font-size: var(--text-sm);
+        font-size: var(--text-xs);
         font-weight: var(--weight-bold);
         color: var(--ink-950);
-        margin-bottom: var(--space-3);
+        margin-bottom: var(--space-2);
       }
       ul {
         list-style: none;
@@ -1240,11 +1075,34 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
           background: var(--prairie-100);
           color: var(--color-primary-hover);
           font-size: var(--text-xs);
-          padding: 6px var(--space-3);
+          padding: 4px var(--space-3);
           border-radius: var(--radius-full);
           font-weight: var(--weight-semibold);
-          border: 1px solid rgba(229, 169, 61, 0.3);
+          border: 1px solid rgba(229, 169, 61, 0.2);
         }
+      }
+    }
+
+    //—— TAB 3: Amenities & Connectivity Hub Styles
+    .sub-group-section {
+      margin-top: var(--space-6);
+      &.border-top {
+        border-top: 1px solid var(--color-border);
+        padding-top: var(--space-5);
+      }
+    }
+    .sub-group-title {
+      font-size: var(--text-xs);
+      font-weight: var(--weight-bold);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--stone-500);
+      margin-bottom: var(--space-4);
+    }
+    .compact-list {
+      li {
+        font-size: var(--text-xs);
+        color: var(--stone-700);
       }
     }
 
@@ -1253,21 +1111,21 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: var(--space-4);
+      padding: var(--space-3);
       background: var(--snow-50);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-lg);
       text-align: center;
     }
     .pet-icon-lbl {
-      font-size: var(--text-xs);
-      font-weight: var(--weight-semibold);
+      font-size: 10px;
+      font-weight: var(--weight-bold);
       color: var(--stone-700);
-      margin-bottom: var(--space-2);
+      margin-bottom: var(--space-1);
     }
     .pet-stat-val {
       font-family: var(--font-mono);
-      font-size: var(--text-xl);
+      font-size: var(--text-lg);
       font-weight: var(--weight-bold);
       color: var(--color-primary);
     }
@@ -1284,15 +1142,15 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       gap: var(--space-4);
     }
     .service-name {
-      font-size: var(--text-xs);
+      font-size: 11px;
       font-weight: var(--weight-bold);
       color: var(--ink-950);
-      width: 170px;
+      width: 140px;
       flex-shrink: 0;
     }
     .service-bar-wrapper {
       flex: 1;
-      height: 10px;
+      height: 8px;
       background: var(--stone-100);
       border-radius: var(--radius-full);
       overflow: hidden;
@@ -1305,15 +1163,15 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       transition: width var(--duration-slow) var(--ease-out);
     }
     .service-value {
-      font-size: var(--text-xs);
+      font-size: 11px;
       font-weight: var(--weight-bold);
       color: var(--ink-950);
-      width: 180px;
+      width: 160px;
       flex-shrink: 0;
       text-align: right;
     }
     .service-vs {
-      font-size: 10px;
+      font-size: 9px;
       color: var(--stone-500);
       font-weight: var(--weight-normal);
       display: block;
@@ -1328,7 +1186,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: var(--space-3) 0;
+      padding: var(--space-2-5) 0;
       border-bottom: 1px solid var(--stone-100);
       &:last-child {
         border-bottom: none;
@@ -1341,30 +1199,30 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
 
     .winter-alert {
-      padding: var(--space-4) var(--space-5);
+      padding: var(--space-3) var(--space-4);
       background: var(--sky-100);
       border: 1px solid var(--sky-300);
       border-radius: var(--radius-lg);
-      margin-top: var(--space-3);
+      margin-top: var(--space-2);
     }
     .winter-status {
-      font-size: var(--text-sm);
+      font-size: var(--text-xs);
       color: var(--color-primary-hover);
       margin-bottom: var(--space-1);
     }
     .winter-disclaimer {
-      font-size: var(--text-xs);
+      font-size: 10px;
       color: var(--stone-600);
     }
 
     .green-limitation {
-      font-size: var(--text-xs);
+      font-size: 10px;
       color: var(--coral-500);
       background: rgba(229, 107, 93, 0.05);
       border: 1px solid var(--coral-100);
-      padding: var(--space-3) var(--space-4);
+      padding: var(--space-2) var(--space-3);
       border-radius: var(--radius-md);
-      margin-top: var(--space-4);
+      margin-top: var(--space-3);
     }
 
     //—— Animations
@@ -1374,39 +1232,11 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       100% { background-position: 0% 50%; }
     }
 
-    //—— Responsive Dashboard Styles
+    //—— Responsive Styles
     @media (max-width: 992px) {
-      .section-dashboard {
-        grid-template-columns: 1fr;
-        gap: var(--space-6);
-      }
-      .dashboard-sidebar {
-        position: static;
-        width: 100%;
-        overflow-x: auto;
-        &::-webkit-scrollbar {
-          display: none;
-        }
-        scrollbar-width: none;
-      }
-      .sidebar-inner {
-        flex-direction: row;
-        gap: var(--space-2);
-        padding: var(--space-2);
-        border-radius: var(--radius-full);
-      }
-      .sidebar-link {
-        flex: 1;
-        justify-content: center;
-        white-space: nowrap;
-        padding: var(--space-2-5) var(--space-4);
-        border-radius: var(--radius-full);
-        &:hover {
-          padding-left: var(--space-4);
-        }
-      }
       .panel-split {
         grid-template-columns: 1fr;
+        gap: var(--space-6);
       }
     }
 
@@ -1474,14 +1304,13 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
   `]
 })
-export class NeighbourhoodPageComponent {
+export class NeighbourhoodPageComponent implements OnInit {
   overview = signal<NeighbourhoodOverview | null>(null);
   loadError = signal(false);
 
-  // Tab State
-  activeTab = signal<'overview' | 'housing' | 'amenities' | 'transit' | 'lifestyle'>('overview');
+  constructor(private route: ActivatedRoute, private api: ApiService) {}
 
-  constructor(private route: ActivatedRoute, private api: ApiService) {
+  ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const slug = params.get('slug');
       if (slug) {
