@@ -7,16 +7,13 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 // ── Infrastructure containers ──────────────────────────────────────────────
 
-// PostGIS (Postgres + spatial extensions).
-// No official Aspire package for PostGIS, so we use the raw container API.
-// Connection string is injected manually via environment variables below.
 var postgres = builder
-    .AddContainer("postgres", "postgis/postgis", "16-3.4")
-    .WithEnvironment("POSTGRES_DB", "yeglens")
-    .WithEnvironment("POSTGRES_USER", "yeglens")
-    .WithEnvironment("POSTGRES_PASSWORD", "yeglens_dev")
-    .WithVolume("yeglens-postgres-data", "/var/lib/postgresql/data")
-    .WithEndpoint(port: 5432, targetPort: 5432, name: "db", scheme: "tcp");
+    .AddPostgres("postgres")
+    .WithImage("postgis/postgis")
+    .WithImageTag("16-3.4")
+    .WithDataVolume("yeglens-postgres-data-v2");
+
+var yeglensDb = postgres.AddDatabase("YegLens", "yeglens");
 
 // Redis cache (official Aspire integration, auto-configures connection string)
 var redis = builder
@@ -24,13 +21,11 @@ var redis = builder
 
 // RabbitMQ message broker (official Aspire integration)
 var rabbit = builder
-    .AddRabbitMQ("rabbitmq", password: builder.AddParameter("rabbitPassword", "yeglens_dev", secret: true))
+    .AddRabbitMQ("rabbitmq")
     .WithManagementPlugin(port: 15672);
 
 // ── .NET Projects ──────────────────────────────────────────────────────────
 
-// PostGIS connection string (manually constructed because PostGIS isn't
-// a first-class Aspire resource and can't use .WithReference() sugar)
 // Load .env file from root
 var envPath = Path.Combine(builder.AppHostDirectory, "..", "..", ".env");
 var envVars = new Dictionary<string, string>();
@@ -55,12 +50,9 @@ var enableSummaries = envVars.GetValueOrDefault("ENABLE_AI_SUMMARIES") ?? Enviro
 var useFixtureData = envVars.GetValueOrDefault("USE_FIXTURE_DATA") ?? Environment.GetEnvironmentVariable("USE_FIXTURE_DATA") ?? "false";
 var limitDevImports = envVars.GetValueOrDefault("LIMIT_DEV_IMPORTS") ?? Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS") ?? "false";
 
-const string pgConnectionString =
-    "Host=localhost;Database=yeglens;Username=yeglens;Password=yeglens_dev";
-
 var api = builder
     .AddProject<Projects.YegLens_Api>("api")
-    .WithEnvironment("ConnectionStrings__YegLens", pgConnectionString)
+    .WithReference(yeglensDb)
     .WithEnvironment("Gemini__ApiKey", geminiKey)
     .WithEnvironment("FeatureFlags__EnableAiSummaries", enableSummaries)
     .WithEnvironment("FeatureFlags__UseFixtureData", useFixtureData)
@@ -73,15 +65,14 @@ var api = builder
 // Worker runs after API is healthy to ensure DB is seeded first
 builder
     .AddProject<Projects.YegLens_Worker>("worker")
-    .WithEnvironment("ConnectionStrings__YegLens", pgConnectionString)
+    .WithReference(yeglensDb)
     .WithEnvironment("FeatureFlags__UseFixtureData", useFixtureData)
     .WithEnvironment("LIMIT_DEV_IMPORTS", limitDevImports)
     .WithReference(redis)
     .WithReference(rabbit)
     .WaitFor(postgres)
     .WaitFor(redis)
-    .WaitFor(rabbit)
-    .WaitFor(api);
+    .WaitFor(rabbit);
 
 // ── Angular frontend ───────────────────────────────────────────────────────
 // Aspire.Hosting.NodeJs hasn't reached v13 yet, so launch via executable.

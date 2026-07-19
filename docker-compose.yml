@@ -3,9 +3,9 @@ services:
     image: postgis/postgis:16-3.4
     container_name: yeglens-postgres
     environment:
-      POSTGRES_DB: yeglens
-      POSTGRES_USER: yeglens
-      POSTGRES_PASSWORD: yeglens_dev
+      POSTGRES_DB: ${POSTGRES_DB:-yeglens}
+      POSTGRES_USER: ${POSTGRES_USER:-yeglens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or your shell}
     ports:
       - "5432:5432"
     volumes:
@@ -35,8 +35,8 @@ services:
     image: rabbitmq:3-management-alpine
     container_name: yeglens-rabbitmq
     environment:
-      RABBITMQ_DEFAULT_USER: yeglens
-      RABBITMQ_DEFAULT_PASS: yeglens_dev
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-yeglens}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env or your shell}
     ports:
       - "5672:5672"
       - "15672:15672"

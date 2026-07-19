@@ -15,6 +15,7 @@ obj/
 # IDE
 .idea/
 .vscode/settings.json
+.commandcode/
 *.swp
 *.swo
 

@@ -40,8 +40,8 @@ try
     var rabbitHost = builder.Configuration.GetConnectionString("rabbitmq")
         ?? builder.Configuration.GetValue<string>("RabbitMQ:Host")
         ?? "localhost";
-    var rabbitUser = builder.Configuration.GetValue<string>("RabbitMQ:Username") ?? "yeglens";
-    var rabbitPass = builder.Configuration.GetValue<string>("RabbitMQ:Password") ?? "yeglens_dev";
+    var rabbitUser = builder.Configuration.GetValue<string>("RabbitMQ:Username") ?? "";
+    var rabbitPass = builder.Configuration.GetValue<string>("RabbitMQ:Password") ?? "";
     builder.Services.AddSingleton<IMessageBus>(_ => new RabbitMqMessageBus(rabbitHost, rabbitUser, rabbitPass));
 
     // Socrata

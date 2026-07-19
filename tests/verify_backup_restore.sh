@@ -9,9 +9,9 @@ echo "Starting Backup & Restore Verification Test"
 echo "=========================================="
 
 # Use local test environment variables or defaults
-export POSTGRES_DB="yeglens_test_backup"
-export POSTGRES_USER="yeglens"
-export POSTGRES_PASSWORD="yeglens_dev"
+export POSTGRES_DB="${POSTGRES_DB:-yeglens_test_backup}"
+export POSTGRES_USER="${POSTGRES_USER:-yeglens}"
+: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before running this script}"
 export PGUSER="$POSTGRES_USER"
 export PGPASSWORD="$POSTGRES_PASSWORD"
 export BACKUP_DIR="/tmp/yeglens_backups_test"
@@ -24,7 +24,7 @@ dropdb --if-exists -h localhost -U "$POSTGRES_USER" "$POSTGRES_DB" || true
 echo "Creating test database: $POSTGRES_DB..."
 createdb -h localhost -U "$POSTGRES_USER" "$POSTGRES_DB"
 
-# 2. Seed a test table with some dummy records
+# 2. Seed a test table with sample records
 echo "Seeding test database..."
 psql -h localhost -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
 CREATE TABLE test_verify (

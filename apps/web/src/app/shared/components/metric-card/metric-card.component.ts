@@ -16,8 +16,7 @@ import { Component, Input } from '@angular/core';
       }
       @if (percentile !== undefined && percentile !== null) {
         <div class="metric-percentile">
-          {{ percentile > 50 ? 'More than' : percentile < 50 ? 'Less than' : 'About the same as' }}
-          {{ percentile > 50 ? percentile : 100 - percentile }}% of residential neighbourhoods
+          {{ percentilePhrase }}
         </div>
       }
       <ng-content></ng-content>
@@ -74,4 +73,27 @@ export class MetricCardComponent {
   @Input() subtitle?: string;
   @Input() percentile?: number | null;
   @Input() color?: string;
+
+  get percentilePhrase(): string {
+    if (this.percentile === undefined || this.percentile === null) {
+      return '';
+    }
+
+    const percentile = Math.max(0, Math.min(this.percentile, 100));
+    if (percentile <= 0.5) {
+      return 'Among the lowest residential neighbourhoods';
+    }
+
+    if (percentile >= 99.5) {
+      return 'Among the highest residential neighbourhoods';
+    }
+
+    if (Math.abs(percentile - 50) < 0.5) {
+      return 'About the same as most residential neighbourhoods';
+    }
+
+    const value = percentile > 50 ? percentile : 100 - percentile;
+    const comparison = percentile > 50 ? 'More than' : 'Less than';
+    return `${comparison} ${Math.round(value)}% of residential neighbourhoods`;
+  }
 }

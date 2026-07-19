@@ -44,8 +44,8 @@ builder.Services.AddSingleton<ICacheService>(_ => new RedisCacheService(redisCon
 var rabbitHost = builder.Configuration.GetConnectionString("rabbitmq")
     ?? builder.Configuration.GetValue<string>("RabbitMQ:Host")
     ?? "localhost";
-var rabbitUser = builder.Configuration.GetValue<string>("RabbitMQ:Username") ?? "yeglens";
-var rabbitPass = builder.Configuration.GetValue<string>("RabbitMQ:Password") ?? "yeglens_dev";
+var rabbitUser = builder.Configuration.GetValue<string>("RabbitMQ:Username") ?? "";
+var rabbitPass = builder.Configuration.GetValue<string>("RabbitMQ:Password") ?? "";
 builder.Services.AddSingleton<IMessageBus>(_ => new RabbitMqMessageBus(rabbitHost, rabbitUser, rabbitPass));
 
 // —— Socrata
@@ -72,7 +72,6 @@ else
 // —— API
 builder.Services.AddControllers();
 builder.Services.AddProblemDetailsSupport();
-builder.Services.AddOpenApi();
 
 // —— Rate limiting
 builder.Services.AddRateLimiter(options =>
@@ -102,8 +101,13 @@ builder.Services.AddCors(options =>
 });
 
 // —— Health checks
-builder.Services.AddHealthChecks()
-    .AddNpgSql(builder.Configuration.GetConnectionString("YegLens")!);
+var healthChecks = builder.Services.AddHealthChecks();
+var yegLensConnectionString = builder.Configuration.GetConnectionString("YegLens");
+if (!builder.Configuration.GetValue<bool>("UseInMemoryDatabase") &&
+    !string.IsNullOrWhiteSpace(yegLensConnectionString))
+{
+    healthChecks.AddNpgSql(yegLensConnectionString);
+}
 
 var app = builder.Build();
 
@@ -122,16 +126,18 @@ using (var scope = app.Services.CreateScope())
     }
 
     Npgsql.NpgsqlConnection.ClearAllPools();
-    if (!db.DataSources.Any())
+    var existingKeys = await db.DataSources
+        .Select(source => source.Key)
+        .ToListAsync();
+    var missingSources = DatasetRegistry.Entries
+        .Where(entry => !existingKeys.Contains(entry.Key))
+        .ToList();
+
+    if (missingSources.Count > 0)
     {
-        db.DataSources.AddRange(DatasetRegistry.Entries);
+        db.DataSources.AddRange(missingSources);
         await db.SaveChangesAsync();
     }
-}
-
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
 }
 
 app.UseProblemDetails();

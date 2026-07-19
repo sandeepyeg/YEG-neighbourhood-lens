@@ -10,6 +10,7 @@ env:
   REGISTRY: ghcr.io
   API_IMAGE: ghcr.io/${{ github.repository_owner }}/yeglens-api
   WORKER_IMAGE: ghcr.io/${{ github.repository_owner }}/yeglens-worker
+  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/yeglens-web
 
 jobs:
   build-and-deploy:
@@ -59,6 +60,19 @@ jobs:
           tags: |
             ${{ env.WORKER_IMAGE }}:${{ env.TAG }}
             ${{ env.WORKER_IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push Web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deployment/docker/Dockerfile.web
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.WEB_IMAGE }}:${{ env.TAG }}
+            ${{ env.WEB_IMAGE }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

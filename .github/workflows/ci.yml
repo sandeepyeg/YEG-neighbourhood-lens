@@ -75,3 +75,7 @@ jobs:
       - name: Build Worker image
         run: docker build -f deployment/docker/Dockerfile.worker -t yeglens-worker:ci .
         continue-on-error: true
+
+      - name: Build Web image
+        run: docker build -f deployment/docker/Dockerfile.web -t yeglens-web:ci .
+        continue-on-error: true

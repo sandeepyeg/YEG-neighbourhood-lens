@@ -10,15 +10,13 @@ YEG Neighbourhood Lens helps people understand Edmonton neighbourhoods before re
 
 ## Project Status
 
-🚧 **Phase 0 — Discovery and Validation (in progress)**
+Active development. The repository includes:
 
-- [x] 14 Socrata datasets validated (metadata, columns, samples)
-- [x] Angular 22 + .NET 10 stack confirmed
-- [x] Monorepo scaffolded
-- [x] Docker Compose with PostgreSQL/PostGIS, Redis, RabbitMQ
-- [x] CI/CD pipeline skeleton
-- [ ] Phase 1: Visual prototype (not started)
-- [ ] Phase 2: Backend foundation (not started)
+- Angular frontend for exploring and comparing Edmonton neighbourhoods
+- ASP.NET Core API with EF Core migrations
+- Background worker for importing and aggregating City of Edmonton open data
+- Local Aspire orchestration for PostgreSQL/PostGIS, Redis, RabbitMQ, API, worker, and web
+- Docker-based production deployment assets
 
 ---
 
@@ -44,7 +42,7 @@ Angular 22 SPA → Caddy → ASP.NET Core 10 API → PostgreSQL 16 + PostGIS
 
 ### Prerequisites
 
-- Node.js 22+ (CI uses 22; local dev tested on 25)
+- Node.js 22.22.3+, 24.15.0+, or 26+
 - .NET SDK 10.0
 - Docker + Docker Compose
 
@@ -54,31 +52,28 @@ Angular 22 SPA → Caddy → ASP.NET Core 10 API → PostgreSQL 16 + PostGIS
 git clone <repo-url>
 cd yeg-neighbourhood-lens
 
-# Frontend
-cd apps/web
-npm install --include=dev
+npm --prefix apps/web install --include=dev
 ```
 
-### 2. Start infrastructure
+### 2. Configure local environment
+
+The app runs without optional API keys. For AI summaries or Docker Compose deployment, copy the example file and fill in values:
 
 ```bash
-docker compose up -d postgres redis rabbitmq
+cp .env.example .env
 ```
 
-### 3. Run the API
+Do not commit `.env`; it is intentionally ignored.
+
+### 3. Start the local stack
 
 ```bash
-dotnet run --project apps/api
+dotnet run --project apps/apphost/YegLens.AppHost.csproj
 ```
 
-### 4. Run the Angular app
+Aspire prints a dashboard URL. The API applies migrations on startup, seeds the data source registry, and the worker imports data in the background.
 
-```bash
-cd apps/web
-npx ng serve
-```
-
-Open http://localhost:4200
+Open http://localhost:4200 after the web resource is running.
 
 ---
 
@@ -103,14 +98,11 @@ yeg-neighbourhood-lens/
     e2e/                  # Playwright
   deployment/
     docker/               # Dockerfiles
-    oracle/               # Oracle OCI config
     caddy/                # Caddy reverse proxy
     scripts/              # Backup, restore, deploy
   docs/
     architecture/         # C4 diagrams, ADRs
     data/                 # Dataset inventory
-    design/               # Visual design docs
-    operations/           # Runbooks
 ```
 
 ---
@@ -148,7 +140,7 @@ This application explicitly does NOT:
 - Use protected demographic characteristics
 - Expose raw property records or personal information
 
-See [plan.md](plan.md) Section 2 for the full ethical rules.
+These rules should guide product, data, and copy decisions throughout the project.
 
 ---
 
@@ -158,8 +150,8 @@ See [plan.md](plan.md) Section 2 for the full ethical rules.
 # .NET
 dotnet test
 
-# Angular
-cd apps/web && npx ng test
+# Angular build
+npm --prefix apps/web run build
 
 # E2E (requires Playwright)
 npx playwright test
@@ -169,18 +161,19 @@ npx playwright test
 
 ## Deployment
 
-Production deployment on Oracle Cloud Ampere A1 (ARM64):
+Production deployment uses container images for the API, worker, and web frontend:
 
 ```bash
-# Build images
+# Build images locally
 docker build -f deployment/docker/Dockerfile.api -t yeglens-api .
 docker build -f deployment/docker/Dockerfile.worker -t yeglens-worker .
+docker build -f deployment/docker/Dockerfile.web -t yeglens-web .
 
 # Deploy
 docker compose -f docker-compose.production.yml up -d
 ```
 
-See [docs/operations/](docs/operations/) for backup, restore, and monitoring runbooks.
+Set `API_IMAGE`, `WORKER_IMAGE`, `WEB_IMAGE`, `SITE_HOST`, and required secrets in your deployment environment or `.env`.
 
 ---
 

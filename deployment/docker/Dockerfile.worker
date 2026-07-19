@@ -17,6 +17,10 @@ RUN dotnet publish apps/worker/YegLens.Worker.csproj -c Release -o /app --no-res
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends procps \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd -r yeglens && useradd -r -g yeglens yeglens
 
 COPY --from=build /app ./

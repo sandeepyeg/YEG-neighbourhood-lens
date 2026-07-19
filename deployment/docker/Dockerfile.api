@@ -17,6 +17,10 @@ RUN dotnet publish apps/api/YegLens.Api.csproj -c Release -o /app --no-restore
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd -r yeglens && useradd -r -g yeglens yeglens
 
 COPY --from=build /app ./

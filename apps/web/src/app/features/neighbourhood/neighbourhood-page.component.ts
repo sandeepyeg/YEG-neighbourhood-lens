@@ -208,10 +208,10 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
         <!-- Section 6: Recreation & Community -->
         <section class="section-recreation container">
           <h2 class="section-title">Recreation & community</h2>
-          @if (data.recreation?.facilityCount) {
+          @if (hasImportedSource(data, ['nz3t-vyg3', 'kaps-rk7z', 'jyra-si4k', 'my5s-s4eh', 'gngq-scch', 'h5ce-uubp'])) {
             <div class="recreation-grid">
               <app-metric-card
-                [value]="data.recreation!.facilityCount"
+                [value]="data.recreation?.facilityCount ?? 0"
                 label="Recreation facilities"
                 [percentile]="(data.percentiles['recreationFacility'] ?? 0) * 100"
                 [color]="'var(--river-500)'"
@@ -249,7 +249,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
             }
           } @else {
             <app-empty-state
-              title="No recreation data available"
+              title="Recreation data pending"
               description="Recreation facility data has not been imported yet."
             />
           }
@@ -300,31 +300,33 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
         <!-- Section 8: Green Space & Trails -->
         <section class="section-greenspace container">
           <h2 class="section-title">Green space & trails</h2>
-          @if (data.greenSpace) {
+          @if (hasImportedSource(data, ['udbt-eiax', 'ct88-r8tk'])) {
             <div class="greenspace-grid">
               <app-metric-card
-                [value]="data.greenSpace.treeCount.toLocaleString()"
+                [value]="(data.greenSpace?.treeCount ?? 0).toLocaleString()"
                 label="City-maintained trees"
                 [percentile]="(data.percentiles['treeDensity'] ?? 0) * 100"
                 [color]="'var(--spruce-600)'"
               />
               <app-metric-card
-                [value]="formatNumber(data.greenSpace.treesPerSqKm)"
+                [value]="formatNumber(data.greenSpace?.treesPerSqKm)"
                 label="Trees per km²"
                 [color]="'var(--spruce-600)'"
               />
               <app-metric-card
-                [value]="formatDecimal1(data.greenSpace.naturalizedAreaPct)"
+                [value]="formatDecimal1(data.greenSpace?.naturalizedAreaPct)"
                 [unit]="'%'"
                 label="Naturalized areas"
                 [percentile]="(data.percentiles['naturalizedArea'] ?? 0) * 100"
                 [color]="'var(--prairie-500)'"
               />
             </div>
-            <p class="green-limitation">{{ data.greenSpace.limitations }}</p>
+            @if (data.greenSpace?.limitations) {
+              <p class="green-limitation">{{ data.greenSpace!.limitations }}</p>
+            }
           } @else {
             <app-empty-state
-              title="No greenery data available"
+              title="Green space data pending"
               description="Tree and naturalized area data has not been imported yet."
             />
           }
@@ -333,7 +335,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
         <!-- Section 9: Accessibility -->
         <section class="section-accessibility container">
           <h2 class="section-title">Accessibility</h2>
-          @if (data.accessibility) {
+          @if (hasImportedSource(data, ['9nqb-w48x', 'fw8s-c5qn'])) {
             <div class="accessibility-grid">
               <app-metric-card
                 [value]="data.amenities.accessiblePlaygrounds"
@@ -341,22 +343,22 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                 [color]="'var(--river-500)'"
               />
               <app-metric-card
-                [value]="data.accessibility.accessibleAmenities"
+                [value]="data.accessibility?.accessibleAmenities ?? 0"
                 label="Accessible amenities"
                 [color]="'var(--river-500)'"
               />
               <app-metric-card
-                [value]="data.accessibility.washroomCount"
+                [value]="data.accessibility?.washroomCount ?? 0"
                 label="Public washrooms"
                 [color]="'var(--river-500)'"
               />
             </div>
-            @if (data.accessibility.hoursInfo) {
-              <p class="access-note">{{ data.accessibility.hoursInfo }}</p>
+            @if (data.accessibility?.hoursInfo) {
+              <p class="access-note">{{ data.accessibility!.hoursInfo }}</p>
             }
           } @else {
             <app-empty-state
-              title="No accessibility data available"
+              title="Accessibility data pending"
               description="Accessibility information has not been imported yet."
             />
           }
@@ -365,44 +367,44 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
         <!-- Section 10: Pet-Friendly Living -->
         <section class="section-pets container">
           <h2 class="section-title">Pet-friendly living</h2>
-          @if (data.pets) {
+          @if (hasImportedSource(data, ['5squ-mg4w', 'off-leash-discover'])) {
             <p class="pet-label-note">Currently licensed pets</p>
             <div class="pets-grid">
               <app-metric-card
-                [value]="data.pets.licensedDogs"
+                [value]="data.pets?.licensedDogs ?? 0"
                 label="Licensed dogs"
                 [color]="'var(--prairie-500)'"
               />
               <app-metric-card
-                [value]="data.pets.licensedCats"
+                [value]="data.pets?.licensedCats ?? 0"
                 label="Licensed cats"
                 [color]="'var(--prairie-500)'"
               />
               <app-metric-card
-                [value]="formatNumber(data.pets.dogsPerThousand)"
+                [value]="formatNumber(data.pets?.dogsPerThousand)"
                 label="Dogs per 1,000 properties"
                 [color]="'var(--prairie-500)'"
               />
               <app-metric-card
-                [value]="formatNumber(data.pets.catsPerThousand)"
+                [value]="formatNumber(data.pets?.catsPerThousand)"
                 label="Cats per 1,000 properties"
                 [color]="'var(--prairie-500)'"
               />
               <app-metric-card
-                [value]="data.pets.offLeashCount"
+                [value]="data.pets?.offLeashCount ?? 0"
                 label="Off-leash areas"
                 [percentile]="(data.percentiles['offLeash'] ?? 0) * 100"
                 [color]="'var(--spruce-600)'"
               />
             </div>
-            @if (data.pets.nearestOffLeashMetres != null) {
+            @if (data.pets?.nearestOffLeashMetres != null) {
               <p class="access-note">
                 Nearest off-leash area approximately {{ (data.pets.nearestOffLeashMetres! / 1000) | number:'1.1-1' }} km from neighbourhood centroid.
               </p>
             }
           } @else {
             <app-empty-state
-              title="No pet data available"
+              title="Pet data pending"
               description="Pet licence data has not been imported yet."
             />
           }
@@ -446,6 +448,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
               [color]="'var(--prairie-500)'"
             />
           </div>
+          @if (data.development.topCategories.length) {
           <div class="dev-categories">
             <h3>Top permit categories</h3>
             <ul>
@@ -454,6 +457,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
               }
             </ul>
           </div>
+          }
         </section>
 
         <!-- Section 7: Disruptions -->
@@ -509,42 +513,56 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
         </section>
 
         <!-- Section 9: Brief -->
+        @if (hasSummary(data)) {
         <section class="section-brief container">
           <h2 class="section-title">Plain-language neighbourhood brief</h2>
           <div class="brief-box">
-            <p class="brief-overview">{{ data.summary.overview }}</p>
+            @if (data.summary.overview) {
+              <p class="brief-overview">{{ data.summary.overview }}</p>
+            }
 
+            @if (data.summary.strengths.length) {
             <h3>What stands out</h3>
             <ul>
               @for (s of data.summary.strengths; track s) {
                 <li>{{ s }}</li>
               }
             </ul>
+            }
 
+            @if (data.summary.tradeoffs.length) {
             <h3>Potential trade-offs</h3>
             <ul>
               @for (t of data.summary.tradeoffs; track t) {
                 <li>{{ t }}</li>
               }
             </ul>
+            }
 
+            @if (data.summary.recentChanges.length) {
             <h3>What has changed recently</h3>
             <ul>
               @for (c of data.summary.recentChanges; track c) {
                 <li>{{ c }}</li>
               }
             </ul>
+            }
 
+            @if (data.summary.verificationItems.length) {
             <h3>What to verify before moving</h3>
             <ul>
               @for (v of data.summary.verificationItems; track v) {
                 <li>{{ v }}</li>
               }
             </ul>
+            }
 
+            @if (data.summary.dataLimitations) {
             <p class="brief-limitations">{{ data.summary.dataLimitations }}</p>
+            }
           </div>
         </section>
+        }
 
         <!-- Section 10: Sources -->
         <section class="section-sources container">
@@ -1197,6 +1215,22 @@ export class NeighbourhoodPageComponent {
 
   percentageWidth(value: number | null): number {
     return Math.max(0, Math.min(value ?? 0, 100));
+  }
+
+  hasImportedSource(data: NeighbourhoodOverview, datasetIds: string[]): boolean {
+    return data.freshness.sources.some((source) =>
+      datasetIds.includes(source.datasetId) && !source.importedUtc.startsWith('0001-'));
+  }
+
+  hasSummary(data: NeighbourhoodOverview): boolean {
+    return Boolean(
+      data.summary.overview ||
+      data.summary.strengths.length ||
+      data.summary.tradeoffs.length ||
+      data.summary.recentChanges.length ||
+      data.summary.verificationItems.length ||
+      data.summary.dataLimitations
+    );
   }
 
   maxAssessment(data: NeighbourhoodOverview): number {

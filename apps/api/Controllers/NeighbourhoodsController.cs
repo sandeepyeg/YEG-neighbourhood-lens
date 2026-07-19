@@ -345,8 +345,9 @@ public class NeighbourhoodsController : ControllerBase
 
     private static NeighbourhoodDisruptionsDto MapDisruptions(NeighbourhoodCurrentMetric? m)
     {
-        if (m == null)
+        if (m == null || m.ActiveDisruptionCount == 0)
             return new NeighbourhoodDisruptionsDto(new());
+
         return new NeighbourhoodDisruptionsDto(new List<DisruptionItemDto>
         {
             new DisruptionItemDto("active-count", "Active Disruptions",
