@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using YegLens.Application.Interfaces;
 using YegLens.Domain.Entities;
 using YegLens.Domain.Events;
+using YegLens.Infrastructure.Socrata;
 
 namespace YegLens.Infrastructure.Importing;
 
@@ -40,11 +41,11 @@ public abstract class BaseImporter
 
             var (fetched, inserted, updated, rejected) = await ImportDataAsync(metadata, batch, cancellationToken);
 
+            var sourceModified = TimestampParser.ParseUnixTimestamp(metadata.RowsUpdatedAt, DatasetKey, Logger);
+
             batch.SetProgress(fetched, inserted, updated, rejected, null);
             batch.Complete();
-            dataSource.MarkImportSucceeded(inserted + updated, metadata.RowsUpdatedAt > 0
-                ? DateTimeOffset.FromUnixTimeSeconds(metadata.RowsUpdatedAt).UtcDateTime
-                : null, schemaFingerprint);
+            dataSource.MarkImportSucceeded(inserted + updated, sourceModified?.UtcDateTime, schemaFingerprint);
 
             await MessageBus.PublishAsync(
                 new DatasetImportCompleted(dataSource.Id, inserted + updated),

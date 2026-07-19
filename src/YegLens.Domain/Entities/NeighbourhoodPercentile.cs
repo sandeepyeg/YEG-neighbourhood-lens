@@ -13,6 +13,15 @@ public class NeighbourhoodPercentile
     public double MedianYearBuiltPercentile { get; set; }
     public double BuildingPermits12MonthsPercentile { get; set; }
     public double ActiveDisruptionsPercentile { get; set; }
+    public double RecreationFacilityPercentile { get; set; }
+    public double SprayParkPercentile { get; set; }
+    public double SportsFieldPercentile { get; set; }
+    public double TransitStopsPlusLrtPercentile { get; set; }
+    public double BikeRoutePercentile { get; set; }
+    public double TreeDensityPercentile { get; set; }
+    public double NaturalizedAreaPercentile { get; set; }
+    public double OffLeashPercentile { get; set; }
+    public double AccessibleAmenityPercentile { get; set; }
     public DateTime CalculatedUtc { get; set; }
 
     private NeighbourhoodPercentile() { }

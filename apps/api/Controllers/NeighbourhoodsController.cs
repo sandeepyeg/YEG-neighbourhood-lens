@@ -125,7 +125,16 @@ public class NeighbourhoodsController : ControllerBase
             MapDisruptions(metrics),
             new NeighbourhoodServiceRequestsDto(serviceRequests),
             MapPercentiles(percentiles),
-            MapSummary(summary));
+            MapSummary(summary),
+            Recreation: MapRecreation(metrics),
+            Community: MapCommunity(metrics),
+            FamilyAmenities: MapFamilyAmenities(metrics),
+            Transit: MapTransitDetail(metrics),
+            Cycling: MapCycling(metrics),
+            GreenSpace: MapGreenSpace(metrics),
+            Accessibility: MapAccessibility(metrics),
+            Winter: MapWinter(metrics),
+            Pets: MapPets(metrics));
 
         return Ok(new ApiResponse<NeighbourhoodDetail>(detail, await BuildMetadataFromDb()));
     }
@@ -155,6 +164,145 @@ public class NeighbourhoodsController : ControllerBase
                 TransitStopsPerSqKm = metrics?.TransitStopsPerSqKm ?? 0
             },
             BuildMetadata()));
+    }
+
+    [HttpGet("{slug}/recreation")]
+    public async Task<IActionResult> Recreation(string slug)
+    {
+        var neighbourhood = await GetNeighbourhood(slug);
+        if (neighbourhood == null) return NotFound();
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+
+        var facilities = await _db.Amenities
+            .Where(a => a.NeighbourhoodId == neighbourhood.Id && a.AmenityType == "RecreationCentre")
+            .Select(a => new AmenityItemDto(a.Name, a.AmenityType, a.Address, null, a.IsAccessible))
+            .ToListAsync();
+
+        return Ok(new ApiResponse<RecreationDto>(
+            new RecreationDto(metrics?.RecreationFacilityCount ?? 0, metrics?.NearestRecreationFacilityMetres, facilities),
+            await BuildMetadataFromDb()));
+    }
+
+    [HttpGet("{slug}/community")]
+    public async Task<IActionResult> Community(string slug)
+    {
+        var neighbourhood = await GetNeighbourhood(slug);
+        if (neighbourhood == null) return NotFound();
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+
+        return Ok(new ApiResponse<CommunityDto>(
+            MapCommunity(metrics) ?? new CommunityDto(0, null),
+            await BuildMetadataFromDb()));
+    }
+
+    [HttpGet("{slug}/family-amenities")]
+    public async Task<IActionResult> FamilyAmenities(string slug)
+    {
+        var neighbourhood = await GetNeighbourhood(slug);
+        if (neighbourhood == null) return NotFound();
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+
+        return Ok(new ApiResponse<FamilyAmenitiesDto>(
+            MapFamilyAmenities(metrics) ?? new FamilyAmenitiesDto(0, 0, 0, 0, null),
+            await BuildMetadataFromDb()));
+    }
+
+    [HttpGet("{slug}/transit")]
+    public async Task<IActionResult> Transit(string slug)
+    {
+        var neighbourhood = await GetNeighbourhood(slug);
+        if (neighbourhood == null) return NotFound();
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+
+        return Ok(new ApiResponse<TransitDetailDto>(
+            MapTransitDetail(metrics) ?? new TransitDetailDto(0, null, 0, 0, null),
+            await BuildMetadataFromDb()));
+    }
+
+    [HttpGet("{slug}/cycling")]
+    public async Task<IActionResult> Cycling(string slug)
+    {
+        var neighbourhood = await GetNeighbourhood(slug);
+        if (neighbourhood == null) return NotFound();
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+
+        return Ok(new ApiResponse<CyclingDto>(
+            MapCycling(metrics) ?? new CyclingDto(0, null, "No data available"),
+            await BuildMetadataFromDb()));
+    }
+
+    [HttpGet("{slug}/green-space")]
+    public async Task<IActionResult> GreenSpace(string slug)
+    {
+        var neighbourhood = await GetNeighbourhood(slug);
+        if (neighbourhood == null) return NotFound();
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+
+        return Ok(new ApiResponse<GreenSpaceDto>(
+            MapGreenSpace(metrics) ?? new GreenSpaceDto(0, 0, 0, "No data available."),
+            await BuildMetadataFromDb()));
+    }
+
+    [HttpGet("{slug}/accessibility")]
+    public async Task<IActionResult> Accessibility(string slug)
+    {
+        var neighbourhood = await GetNeighbourhood(slug);
+        if (neighbourhood == null) return NotFound();
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+
+        return Ok(new ApiResponse<AccessibilityDto>(
+            MapAccessibility(metrics) ?? new AccessibilityDto(0, 0, 0, null),
+            await BuildMetadataFromDb()));
+    }
+
+    [HttpGet("{slug}/winter")]
+    public async Task<IActionResult> Winter(string slug)
+    {
+        var neighbourhood = await GetNeighbourhood(slug);
+        if (neighbourhood == null) return NotFound();
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+
+        var dto = MapWinter(metrics);
+        if (dto == null)
+            return Ok(new ApiResponse<WinterDto>(new WinterDto(0, "No active winter operations", null),
+                await BuildMetadataFromDb()));
+
+        return Ok(new ApiResponse<WinterDto>(dto, await BuildMetadataFromDb()));
+    }
+
+    [HttpGet("{slug}/pets")]
+    public async Task<IActionResult> Pets(string slug)
+    {
+        var neighbourhood = await GetNeighbourhood(slug);
+        if (neighbourhood == null) return NotFound();
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+
+        return Ok(new ApiResponse<PetsDto>(
+            MapPets(metrics) ?? new PetsDto(0, 0, 0, 0, 0, null),
+            await BuildMetadataFromDb()));
+    }
+
+    private async Task<Neighbourhood?> GetNeighbourhood(string slug)
+    {
+        return await _db.Neighbourhoods.FirstOrDefaultAsync(n => n.Slug == slug);
     }
 
     private static NeighbourhoodHousingDto MapHousing(List<PropertyAssessmentAggregate> list)
@@ -238,7 +386,12 @@ public class NeighbourhoodsController : ControllerBase
             p.ParksPercentile, p.PlaygroundsPercentile, p.AccessiblePlaygroundsPercentile,
             p.TransitStopsPerSqKmPercentile, p.MedianAssessedValuePercentile,
             p.MedianYearBuiltPercentile, p.BuildingPermits12MonthsPercentile,
-            p.ActiveDisruptionsPercentile);
+            p.ActiveDisruptionsPercentile,
+            p.RecreationFacilityPercentile, p.SprayParkPercentile,
+            p.SportsFieldPercentile, p.TransitStopsPlusLrtPercentile,
+            p.BikeRoutePercentile, p.TreeDensityPercentile,
+            p.NaturalizedAreaPercentile, p.OffLeashPercentile,
+            p.AccessibleAmenityPercentile);
     }
 
     private static NeighbourhoodSummaryDto? MapSummary(NeighbourhoodSummary? s)
@@ -256,6 +409,66 @@ public class NeighbourhoodsController : ControllerBase
 
     private static List<string> SplitList(string input) =>
         string.IsNullOrWhiteSpace(input) ? new() : input.Split("|||").ToList();
+
+    private static RecreationDto? MapRecreation(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null) return null;
+        return new RecreationDto(m.RecreationFacilityCount, m.NearestRecreationFacilityMetres, new());
+    }
+
+    private static CommunityDto? MapCommunity(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null) return null;
+        return new CommunityDto(m.CommunityHallCount, m.NearestCommunityHallMetres);
+    }
+
+    private static FamilyAmenitiesDto? MapFamilyAmenities(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null) return null;
+        return new FamilyAmenitiesDto(m.SprayParkCount, m.OutdoorPoolCount, m.SportsFieldCount,
+            m.TennisCourtCount, null);
+    }
+
+    private static TransitDetailDto? MapTransitDetail(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null) return null;
+        return new TransitDetailDto(m.LrtStationCount, m.NearestLrtStationMetres,
+            m.TransitStopsCount, m.TransitRoutesNearby, null);
+    }
+
+    private static CyclingDto? MapCycling(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null) return null;
+        return new CyclingDto(m.BikeRouteLengthKm, m.NearestBikeRouteMetres, "Available");
+    }
+
+    private static GreenSpaceDto? MapGreenSpace(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null) return null;
+        return new GreenSpaceDto(m.TreeCount, m.TreesPerSquareKm, m.NaturalizedAreaPercentage,
+            "Tree count is limited to City-maintained trees only and does not include all trees or privately owned trees.");
+    }
+
+    private static AccessibilityDto? MapAccessibility(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null) return null;
+        return new AccessibilityDto(m.AccessiblePlaygroundsCount, m.AccessibleAmenityCount,
+            m.PublicWashroomCount, null);
+    }
+
+    private static WinterDto? MapWinter(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null || m.ActiveSnowRouteCount == 0) return null;
+        return new WinterDto(m.ActiveSnowRouteCount, null, null);
+    }
+
+    private static PetsDto? MapPets(NeighbourhoodCurrentMetric? m)
+    {
+        if (m == null) return null;
+        return new PetsDto(m.LicensedDogCount, m.LicensedCatCount,
+            m.LicensedDogsPerThousandProperties, m.LicensedCatsPerThousandProperties,
+            m.OffLeashAreaCount, m.NearestOffLeashAreaMetres);
+    }
 
     private static ResponseMetadata BuildMetadata() => new(
         DateTime.UtcNow,

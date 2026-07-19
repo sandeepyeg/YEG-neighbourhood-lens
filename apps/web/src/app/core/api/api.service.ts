@@ -14,6 +14,8 @@ import type {
   PersonalFitPreference,
   PersonalFitResult,
   ComparisonResult,
+  DogBreedInfo,
+  FacilityNoticeInfo,
 } from '../../models/neighbourhood.model';
 
 interface ApiResponse<T> {
@@ -57,6 +59,18 @@ export class ApiService {
       neighbourhoodSlugs: slugs,
       priorities,
     }).pipe(map(r => r.data));
+  }
+
+  getDogBreeds(): Observable<DogBreedInfo[]> {
+    return this.http.get<ApiResponse<DogBreedInfo[]>>(`${this.baseUrl}/pets/dog-breeds`).pipe(
+      map(r => r.data),
+    );
+  }
+
+  getActiveNotices(): Observable<FacilityNoticeInfo[]> {
+    return this.http.get<ApiResponse<FacilityNoticeInfo[]>>(`${this.baseUrl}/notices/active`).pipe(
+      map(r => r.data),
+    );
   }
 
   private mapNeighbourhood(item: any): Neighbourhood {
@@ -136,6 +150,59 @@ export class ApiService {
         generatedAtUtc: meta.generatedAtUtc,
         sources: meta.sources || [],
       },
+      recreation: data.recreation ? {
+        facilityCount: data.recreation.facilityCount ?? 0,
+        nearestMetres: data.recreation.nearestMetres ?? null,
+        facilities: data.recreation.facilities ?? [],
+      } : undefined,
+      community: data.community ? {
+        hallCount: data.community.hallCount ?? 0,
+        nearestHallMetres: data.community.nearestHallMetres ?? null,
+      } : undefined,
+      familyAmenities: data.familyAmenities ? {
+        sprayParks: data.familyAmenities.sprayParks ?? 0,
+        outdoorPools: data.familyAmenities.outdoorPools ?? 0,
+        sportsFields: data.familyAmenities.sportsFields ?? 0,
+        tennisCourts: data.familyAmenities.tennisCourts ?? 0,
+        greenShackInfo: data.familyAmenities.greenShackInfo ?? null,
+      } : undefined,
+      transit: data.transit ? {
+        lrtStationCount: data.transit.lrtStationCount ?? 0,
+        nearestLrtMetres: data.transit.nearestLrtMetres ?? null,
+        busStopCount: data.transit.busStopCount ?? 0,
+        routesNearby: data.transit.routesNearby ?? 0,
+        serviceInfo: data.transit.serviceInfo ?? null,
+      } : undefined,
+      cycling: data.cycling ? {
+        bikeRouteLengthKm: data.cycling.bikeRouteLengthKm ?? 0,
+        nearestRouteMetres: data.cycling.nearestRouteMetres ?? null,
+        statusSummary: data.cycling.statusSummary ?? 'No data available',
+      } : undefined,
+      greenSpace: data.greenSpace ? {
+        treeCount: data.greenSpace.treeCount ?? 0,
+        treesPerSqKm: data.greenSpace.treesPerSqKm ?? 0,
+        naturalizedAreaPct: data.greenSpace.naturalizedAreaPct ?? 0,
+        limitations: data.greenSpace.limitations ?? '',
+      } : undefined,
+      accessibility: data.accessibility ? {
+        accessiblePlaygrounds: data.accessibility.accessiblePlaygrounds ?? 0,
+        accessibleAmenities: data.accessibility.accessibleAmenities ?? 0,
+        washroomCount: data.accessibility.washroomCount ?? 0,
+        hoursInfo: data.accessibility.hoursInfo ?? null,
+      } : undefined,
+      winter: data.winter ? {
+        activeSnowRoutes: data.winter.activeSnowRoutes ?? 0,
+        statusSummary: data.winter.statusSummary ?? null,
+        lastUpdated: data.winter.lastUpdated ?? null,
+      } : undefined,
+      pets: data.pets ? {
+        licensedDogs: data.pets.licensedDogs ?? 0,
+        licensedCats: data.pets.licensedCats ?? 0,
+        dogsPerThousand: data.pets.dogsPerThousand ?? 0,
+        catsPerThousand: data.pets.catsPerThousand ?? 0,
+        offLeashCount: data.pets.offLeashCount ?? 0,
+        nearestOffLeashMetres: data.pets.nearestOffLeashMetres ?? null,
+      } : undefined,
     };
   }
 }

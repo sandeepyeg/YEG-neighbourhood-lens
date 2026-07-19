@@ -63,6 +63,24 @@ try
     builder.Services.AddTransient<SchoolImporter>();
     builder.Services.AddTransient<DevelopmentPermitImporter>();
     builder.Services.AddTransient<HistoricalAssessmentImporter>();
+    builder.Services.AddTransient<RecreationFacilityImporter>();
+    builder.Services.AddTransient<CommunityLeagueHallImporter>();
+    builder.Services.AddTransient<SprayParkImporter>();
+    builder.Services.AddTransient<OutdoorPoolImporter>();
+    builder.Services.AddTransient<SportsFieldImporter>();
+    builder.Services.AddTransient<TennisCourtImporter>();
+    builder.Services.AddTransient<GreenShackImporter>();
+    builder.Services.AddTransient<FacilityNotificationImporter>();
+    builder.Services.AddTransient<LrtStationImporter>();
+    builder.Services.AddTransient<BikeRouteImporter>();
+    builder.Services.AddTransient<TrailAndParkClosureImporter>();
+    builder.Services.AddTransient<CityTreeImporter>();
+    builder.Services.AddTransient<NaturalizedAreaImporter>();
+    builder.Services.AddTransient<PublicWashroomImporter>();
+    builder.Services.AddTransient<PetLicenseImporter>();
+    builder.Services.AddTransient<DogBreedImporter>();
+    builder.Services.AddTransient<OffLeashAreaImporter>();
+    builder.Services.AddTransient<SnowClearingImporter>();
     builder.Services.AddTransient<AggregationService>();
 
     // Worker

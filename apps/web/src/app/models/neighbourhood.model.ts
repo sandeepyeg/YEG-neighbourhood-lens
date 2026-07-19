@@ -123,6 +123,14 @@ export interface PersonalFitPreference {
   lowDisruption: number;
   communityAmenities: number;
   developmentActivity: number;
+  recreation?: number;
+  family?: number;
+  lrtAccess?: number;
+  cyclingAccess?: number;
+  greenery?: number;
+  riverValley?: number;
+  accessibility?: number;
+  petFriendly?: number;
 }
 
 export interface PersonalFitResult {
@@ -173,6 +181,100 @@ export interface NeighbourhoodOverview {
   summary: NeighbourhoodSummary;
   percentiles: Record<string, number>;
   freshness: FreshnessMetadata;
+  recreation?: RecreationInfo;
+  community?: CommunityInfo;
+  familyAmenities?: FamilyAmenitiesInfo;
+  transit?: TransitDetailInfo;
+  cycling?: CyclingInfo;
+  greenSpace?: GreenSpaceInfo;
+  accessibility?: AccessibilityInfo;
+  winter?: WinterInfo;
+  pets?: PetsInfo;
+}
+
+export interface RecreationInfo {
+  facilityCount: number;
+  nearestMetres: number | null;
+  facilities: AmenityItem[];
+}
+
+export interface AmenityItem {
+  name: string;
+  type: string;
+  address: string | null;
+  distanceKm: number | null;
+  isAccessible: boolean;
+}
+
+export interface CommunityInfo {
+  hallCount: number;
+  nearestHallMetres: number | null;
+}
+
+export interface FamilyAmenitiesInfo {
+  sprayParks: number;
+  outdoorPools: number;
+  sportsFields: number;
+  tennisCourts: number;
+  greenShackInfo: string | null;
+}
+
+export interface TransitDetailInfo {
+  lrtStationCount: number;
+  nearestLrtMetres: number | null;
+  busStopCount: number;
+  routesNearby: number;
+  serviceInfo: string | null;
+}
+
+export interface CyclingInfo {
+  bikeRouteLengthKm: number;
+  nearestRouteMetres: number | null;
+  statusSummary: string;
+}
+
+export interface GreenSpaceInfo {
+  treeCount: number;
+  treesPerSqKm: number;
+  naturalizedAreaPct: number;
+  limitations: string;
+}
+
+export interface AccessibilityInfo {
+  accessiblePlaygrounds: number;
+  accessibleAmenities: number;
+  washroomCount: number;
+  hoursInfo: string | null;
+}
+
+export interface WinterInfo {
+  activeSnowRoutes: number;
+  statusSummary: string | null;
+  lastUpdated: string | null;
+}
+
+export interface PetsInfo {
+  licensedDogs: number;
+  licensedCats: number;
+  dogsPerThousand: number;
+  catsPerThousand: number;
+  offLeashCount: number;
+  nearestOffLeashMetres: number | null;
+}
+
+export interface DogBreedInfo {
+  breedName: string;
+  licensedCount: number;
+  snapshotDate: string;
+}
+
+export interface FacilityNoticeInfo {
+  facilityName: string;
+  noticeType: string;
+  title: string;
+  startUtc: string;
+  endUtc: string | null;
+  isActive: boolean;
 }
 
 export interface GeoJSONFeature {

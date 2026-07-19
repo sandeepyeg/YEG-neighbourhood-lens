@@ -86,6 +86,16 @@ public class AggregationService
         var buildingPermitValues = metrics.Select(m => (double)m.BuildingPermits12Months).OrderBy(v => v).ToList();
         var activeDisruptionsValues = metrics.Select(m => (double)m.ActiveDisruptionCount).OrderBy(v => v).ToList();
 
+        var recreationValues = metrics.Select(m => (double)m.RecreationFacilityCount).OrderBy(v => v).ToList();
+        var sprayParkValues = metrics.Select(m => (double)m.SprayParkCount).OrderBy(v => v).ToList();
+        var sportsFieldValues = metrics.Select(m => (double)m.SportsFieldCount).OrderBy(v => v).ToList();
+        var transitPlusLrtValues = metrics.Select(m => m.TransitStopsPerSqKm + (double)m.LrtStationCount).OrderBy(v => v).ToList();
+        var bikeRouteValues = metrics.Select(m => m.BikeRouteLengthKm).OrderBy(v => v).ToList();
+        var treeDensityValues = metrics.Select(m => m.TreesPerSquareKm).OrderBy(v => v).ToList();
+        var naturalizedValues = metrics.Select(m => m.NaturalizedAreaPercentage).OrderBy(v => v).ToList();
+        var offLeashValues = metrics.Select(m => (double)m.OffLeashAreaCount).OrderBy(v => v).ToList();
+        var accessibleAmenityValues = metrics.Select(m => (double)m.AccessibleAmenityCount).OrderBy(v => v).ToList();
+
         foreach (var n in neighbourhoods)
         {
             existingMetrics.TryGetValue(n.Id, out var metric);
@@ -104,6 +114,16 @@ public class AggregationService
                 ? PercentileRank(yearBuiltValues, (double)assessment.MedianYearBuilt.Value) : 0.5;
             percentile.BuildingPermits12MonthsPercentile = PercentileRank(buildingPermitValues, metric.BuildingPermits12Months);
             percentile.ActiveDisruptionsPercentile = PercentileRank(activeDisruptionsValues, metric.ActiveDisruptionCount);
+            percentile.RecreationFacilityPercentile = PercentileRank(recreationValues, metric.RecreationFacilityCount);
+            percentile.SprayParkPercentile = PercentileRank(sprayParkValues, metric.SprayParkCount);
+            percentile.SportsFieldPercentile = PercentileRank(sportsFieldValues, metric.SportsFieldCount);
+            percentile.TransitStopsPlusLrtPercentile = PercentileRank(transitPlusLrtValues,
+                metric.TransitStopsPerSqKm + metric.LrtStationCount);
+            percentile.BikeRoutePercentile = PercentileRank(bikeRouteValues, metric.BikeRouteLengthKm);
+            percentile.TreeDensityPercentile = PercentileRank(treeDensityValues, metric.TreesPerSquareKm);
+            percentile.NaturalizedAreaPercentile = PercentileRank(naturalizedValues, metric.NaturalizedAreaPercentage);
+            percentile.OffLeashPercentile = PercentileRank(offLeashValues, metric.OffLeashAreaCount);
+            percentile.AccessibleAmenityPercentile = PercentileRank(accessibleAmenityValues, metric.AccessibleAmenityCount);
             percentile.CalculatedUtc = DateTime.UtcNow;
 
             await _messageBus.PublishAsync(

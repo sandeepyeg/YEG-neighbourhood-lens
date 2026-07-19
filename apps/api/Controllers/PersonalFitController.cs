@@ -44,6 +44,14 @@ public class PersonalFitController : ControllerBase
             ["lowDisruption"] = (p => p.ActiveDisruptionsPercentile, true),
             ["communityAmenities"] = (p => p.PlaygroundsPercentile, false),
             ["developmentActivity"] = (p => p.BuildingPermits12MonthsPercentile, false),
+            ["recreation"] = (p => p.RecreationFacilityPercentile, false),
+            ["family"] = (p => p.SprayParkPercentile, false),
+            ["lrtAccess"] = (p => p.TransitStopsPlusLrtPercentile, false),
+            ["cyclingAccess"] = (p => p.BikeRoutePercentile, false),
+            ["greenery"] = (p => p.TreeDensityPercentile, false),
+            ["riverValley"] = (p => p.NaturalizedAreaPercentile, false),
+            ["accessibility"] = (p => p.AccessibleAmenityPercentile, false),
+            ["petFriendly"] = (p => p.OffLeashPercentile, false),
         };
 
         var breakdown = new List<PersonalFitBreakdownDto>();

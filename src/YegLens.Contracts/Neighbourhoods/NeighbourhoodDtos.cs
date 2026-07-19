@@ -27,7 +27,16 @@ public record NeighbourhoodDetail(
     NeighbourhoodDisruptionsDto Disruptions,
     NeighbourhoodServiceRequestsDto ServiceRequests,
     NeighbourhoodPercentileDto Percentiles,
-    NeighbourhoodSummaryDto? Summary);
+    NeighbourhoodSummaryDto? Summary,
+    RecreationDto? Recreation = null,
+    CommunityDto? Community = null,
+    FamilyAmenitiesDto? FamilyAmenities = null,
+    TransitDetailDto? Transit = null,
+    CyclingDto? Cycling = null,
+    GreenSpaceDto? GreenSpace = null,
+    AccessibilityDto? Accessibility = null,
+    WinterDto? Winter = null,
+    PetsDto? Pets = null);
 
 public record NeighbourhoodHousingDto(
     decimal MedianAssessedValue,
@@ -94,7 +103,16 @@ public record NeighbourhoodPercentileDto(
     double MedianAssessedValue,
     double MedianYearBuilt,
     double BuildingPermits12Months,
-    double ActiveDisruptions);
+    double ActiveDisruptions,
+    double RecreationFacility = 0,
+    double SprayPark = 0,
+    double SportsField = 0,
+    double TransitStopsPlusLrt = 0,
+    double BikeRoute = 0,
+    double TreeDensity = 0,
+    double NaturalizedArea = 0,
+    double OffLeash = 0,
+    double AccessibleAmenity = 0);
 
 public record NeighbourhoodSummaryDto(
     string Overview,
@@ -122,3 +140,77 @@ public record PersonalFitBreakdownDto(
     double Percentile,
     double Weight,
     double Contribution);
+
+// Lifestyle expansion DTOs
+public record RecreationDto(
+    int FacilityCount,
+    double? NearestMetres,
+    List<AmenityItemDto> Facilities);
+
+public record AmenityItemDto(
+    string Name,
+    string Type,
+    string? Address,
+    double? DistanceKm,
+    bool IsAccessible);
+
+public record CommunityDto(
+    int HallCount,
+    double? NearestHallMetres);
+
+public record FamilyAmenitiesDto(
+    int SprayParks,
+    int OutdoorPools,
+    int SportsFields,
+    int TennisCourts,
+    string? GreenShackInfo);
+
+public record TransitDetailDto(
+    int LrtStationCount,
+    double? NearestLrtMetres,
+    int BusStopCount,
+    int RoutesNearby,
+    string? ServiceInfo);
+
+public record CyclingDto(
+    double BikeRouteLengthKm,
+    double? NearestRouteMetres,
+    string StatusSummary);
+
+public record GreenSpaceDto(
+    int TreeCount,
+    double TreesPerSqKm,
+    double NaturalizedAreaPct,
+    string Limitations);
+
+public record AccessibilityDto(
+    int AccessiblePlaygrounds,
+    int AccessibleAmenities,
+    int WashroomCount,
+    string? HoursInfo);
+
+public record WinterDto(
+    int ActiveSnowRoutes,
+    string? StatusSummary,
+    DateTime? LastUpdated);
+
+public record PetsDto(
+    int LicensedDogs,
+    int LicensedCats,
+    double DogsPerThousand,
+    double CatsPerThousand,
+    int OffLeashCount,
+    double? NearestOffLeashMetres);
+
+public record DogBreedDto(
+    string BreedName,
+    int LicensedCount,
+    DateTime SnapshotDate);
+
+public record FacilityNoticeDto(
+    string FacilityName,
+    string NoticeType,
+    string Title,
+    DateTime StartUtc,
+    DateTime? EndUtc,
+    bool IsActive);

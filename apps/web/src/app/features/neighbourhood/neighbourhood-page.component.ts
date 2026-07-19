@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { MetricCardComponent } from '../../shared/components/metric-card/metric-card.component';
 import { DataFreshnessComponent } from '../../shared/components/data-freshness/data-freshness.component';
 import { SourceLinkComponent } from '../../shared/components/source-link/source-link.component';
@@ -14,6 +14,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
   imports: [
     RouterLink,
     DatePipe,
+    DecimalPipe,
     MetricCardComponent,
     DataFreshnessComponent,
     SourceLinkComponent,
@@ -204,7 +205,222 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
           }
         </section>
 
-        <!-- Section 6: Development -->
+        <!-- Section 6: Recreation & Community -->
+        <section class="section-recreation container">
+          <h2 class="section-title">Recreation & community</h2>
+          @if (data.recreation?.facilityCount) {
+            <div class="recreation-grid">
+              <app-metric-card
+                [value]="data.recreation!.facilityCount"
+                label="Recreation facilities"
+                [percentile]="(data.percentiles['recreationFacility'] ?? 0) * 100"
+                [color]="'var(--river-500)'"
+              />
+              <app-metric-card
+                [value]="data.community?.hallCount ?? 0"
+                label="Community league halls"
+                [color]="'var(--prairie-500)'"
+              />
+              <app-metric-card
+                [value]="data.familyAmenities?.sprayParks ?? 0"
+                label="Spray parks"
+                [percentile]="(data.percentiles['sprayPark'] ?? 0) * 100"
+                [color]="'var(--sky-300)'"
+              />
+              <app-metric-card
+                [value]="data.familyAmenities?.outdoorPools ?? 0"
+                label="Outdoor pools"
+                [color]="'var(--sky-300)'"
+              />
+              <app-metric-card
+                [value]="data.familyAmenities?.sportsFields ?? 0"
+                label="Sports fields"
+                [percentile]="(data.percentiles['sportsField'] ?? 0) * 100"
+                [color]="'var(--spruce-600)'"
+              />
+              <app-metric-card
+                [value]="data.familyAmenities?.tennisCourts ?? 0"
+                label="Tennis courts"
+                [color]="'var(--spruce-600)'"
+              />
+            </div>
+            @if (data.familyAmenities?.greenShackInfo) {
+              <p class="access-note">{{ data.familyAmenities!.greenShackInfo }}</p>
+            }
+          } @else {
+            <app-empty-state
+              title="No recreation data available"
+              description="Recreation facility data has not been imported yet."
+            />
+          }
+        </section>
+
+        <!-- Section 7: Getting Around -->
+        <section class="section-transit container">
+          <h2 class="section-title">Getting around</h2>
+          <div class="transit-grid">
+            <app-metric-card
+              [value]="data.amenities.transitStops"
+              label="Bus stops"
+              [percentile]="(data.percentiles['transitStopsPerSqKm'] ?? 0) * 100"
+              [color]="'var(--river-500)'"
+            />
+            <app-metric-card
+              [value]="data.transit?.lrtStationCount ?? 0"
+              label="LRT stations"
+              [percentile]="(data.percentiles['transitStopsPlusLrt'] ?? 0) * 100"
+              [color]="'var(--river-500)'"
+            />
+            <app-metric-card
+              [value]="data.transit?.routesNearby ?? 0"
+              label="Transit routes"
+              [color]="'var(--river-500)'"
+            />
+            <app-metric-card
+              [value]="data.cycling?.bikeRouteLengthKm ?? 0"
+              [unit]="'km'"
+              label="Bike routes"
+              [percentile]="(data.percentiles['bikeRoute'] ?? 0) * 100"
+              [color]="'var(--spruce-600)'"
+            />
+          </div>
+          @if (data.transit?.nearestLrtMetres != null || data.cycling?.nearestRouteMetres != null) {
+            <p class="access-note">
+              @if (data.transit?.nearestLrtMetres != null) {
+                Nearest LRT station approximately {{ (data.transit!.nearestLrtMetres! / 1000) | number:'1.1-1' }} km away.
+              }
+              @if (data.cycling?.nearestRouteMetres != null) {
+                Nearest bike route approximately {{ (data.cycling!.nearestRouteMetres! / 1000) | number:'1.1-1' }} km away.
+              }
+              Distances measured from neighbourhood centroid.
+            </p>
+          }
+        </section>
+
+        <!-- Section 8: Green Space & Trails -->
+        <section class="section-greenspace container">
+          <h2 class="section-title">Green space & trails</h2>
+          @if (data.greenSpace) {
+            <div class="greenspace-grid">
+              <app-metric-card
+                [value]="data.greenSpace.treeCount.toLocaleString()"
+                label="City-maintained trees"
+                [percentile]="(data.percentiles['treeDensity'] ?? 0) * 100"
+                [color]="'var(--spruce-600)'"
+              />
+              <app-metric-card
+                [value]="formatNumber(data.greenSpace.treesPerSqKm)"
+                label="Trees per km²"
+                [color]="'var(--spruce-600)'"
+              />
+              <app-metric-card
+                [value]="formatDecimal1(data.greenSpace.naturalizedAreaPct)"
+                [unit]="'%'"
+                label="Naturalized areas"
+                [percentile]="(data.percentiles['naturalizedArea'] ?? 0) * 100"
+                [color]="'var(--prairie-500)'"
+              />
+            </div>
+            <p class="green-limitation">{{ data.greenSpace.limitations }}</p>
+          } @else {
+            <app-empty-state
+              title="No greenery data available"
+              description="Tree and naturalized area data has not been imported yet."
+            />
+          }
+        </section>
+
+        <!-- Section 9: Accessibility -->
+        <section class="section-accessibility container">
+          <h2 class="section-title">Accessibility</h2>
+          @if (data.accessibility) {
+            <div class="accessibility-grid">
+              <app-metric-card
+                [value]="data.amenities.accessiblePlaygrounds"
+                label="Accessible playgrounds"
+                [color]="'var(--river-500)'"
+              />
+              <app-metric-card
+                [value]="data.accessibility.accessibleAmenities"
+                label="Accessible amenities"
+                [color]="'var(--river-500)'"
+              />
+              <app-metric-card
+                [value]="data.accessibility.washroomCount"
+                label="Public washrooms"
+                [color]="'var(--river-500)'"
+              />
+            </div>
+            @if (data.accessibility.hoursInfo) {
+              <p class="access-note">{{ data.accessibility.hoursInfo }}</p>
+            }
+          } @else {
+            <app-empty-state
+              title="No accessibility data available"
+              description="Accessibility information has not been imported yet."
+            />
+          }
+        </section>
+
+        <!-- Section 10: Pet-Friendly Living -->
+        <section class="section-pets container">
+          <h2 class="section-title">Pet-friendly living</h2>
+          @if (data.pets) {
+            <p class="pet-label-note">Currently licensed pets</p>
+            <div class="pets-grid">
+              <app-metric-card
+                [value]="data.pets.licensedDogs"
+                label="Licensed dogs"
+                [color]="'var(--prairie-500)'"
+              />
+              <app-metric-card
+                [value]="data.pets.licensedCats"
+                label="Licensed cats"
+                [color]="'var(--prairie-500)'"
+              />
+              <app-metric-card
+                [value]="formatNumber(data.pets.dogsPerThousand)"
+                label="Dogs per 1,000 properties"
+                [color]="'var(--prairie-500)'"
+              />
+              <app-metric-card
+                [value]="formatNumber(data.pets.catsPerThousand)"
+                label="Cats per 1,000 properties"
+                [color]="'var(--prairie-500)'"
+              />
+              <app-metric-card
+                [value]="data.pets.offLeashCount"
+                label="Off-leash areas"
+                [percentile]="(data.percentiles['offLeash'] ?? 0) * 100"
+                [color]="'var(--spruce-600)'"
+              />
+            </div>
+            @if (data.pets.nearestOffLeashMetres != null) {
+              <p class="access-note">
+                Nearest off-leash area approximately {{ (data.pets.nearestOffLeashMetres! / 1000) | number:'1.1-1' }} km from neighbourhood centroid.
+              </p>
+            }
+          } @else {
+            <app-empty-state
+              title="No pet data available"
+              description="Pet licence data has not been imported yet."
+            />
+          }
+        </section>
+
+        <!-- Section 11: Winter Information -->
+        @if (data.winter?.activeSnowRoutes) {
+          <section class="section-winter container">
+            <h2 class="section-title">Winter information</h2>
+            <div class="winter-alert">
+              <span class="winter-icon">❄</span>
+              <div>
+                <p class="winter-status">{{ data.winter!.activeSnowRoutes }} active snow-clearing routes in progress.</p>
+                <p class="winter-disclaimer">Conditions change quickly. This status is updated frequently but may not reflect the latest conditions on the ground.</p>
+              </div>
+            </div>
+          </section>
+        }
         <section class="section-development container">
           <h2 class="section-title">What is changing</h2>
           <div class="dev-metrics">
@@ -817,6 +1033,102 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       font-weight: var(--weight-medium);
     }
 
+    //—— Recreation
+    .section-recreation {
+      padding: var(--space-20) var(--container-padding);
+    }
+    .recreation-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+    }
+
+    //—— Transit
+    .section-transit {
+      padding: var(--space-20) var(--container-padding);
+    }
+    .transit-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-4);
+    }
+
+    //—— Green space
+    .section-greenspace {
+      padding: var(--space-20) var(--container-padding);
+    }
+    .greenspace-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+    }
+    .green-limitation {
+      margin-top: var(--space-4);
+      padding: var(--space-4);
+      background: var(--stone-100);
+      border-left: 3px solid var(--stone-400);
+      border-radius: var(--radius-md);
+      font-size: var(--text-xs);
+      color: var(--stone-700);
+      line-height: var(--leading-normal);
+    }
+
+    //—— Accessibility
+    .section-accessibility {
+      padding: var(--space-20) var(--container-padding);
+    }
+    .accessibility-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+    }
+
+    //—— Pets
+    .section-pets {
+      padding: var(--space-20) var(--container-padding);
+    }
+    .pet-label-note {
+      font-size: var(--text-xs);
+      color: var(--stone-500);
+      font-weight: var(--weight-medium);
+      margin-bottom: var(--space-4);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .pets-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-4);
+    }
+
+    //—— Winter
+    .section-winter {
+      padding: var(--space-20) var(--container-padding);
+    }
+    .winter-alert {
+      display: flex;
+      gap: var(--space-4);
+      padding: var(--space-6);
+      background: var(--sky-100);
+      border: 1px solid var(--sky-300);
+      border-radius: var(--radius-lg);
+      align-items: flex-start;
+    }
+    .winter-icon {
+      font-size: var(--text-2xl);
+      flex-shrink: 0;
+    }
+    .winter-status {
+      font-weight: var(--weight-bold);
+      font-size: var(--text-base);
+      margin-bottom: var(--space-1);
+    }
+    .winter-disclaimer {
+      font-size: var(--text-xs);
+      color: var(--stone-600);
+      line-height: var(--leading-normal);
+    }
+
     //—— Responsive
     @media (max-width: 768px) {
       .hero-facts { gap: var(--space-4); }
@@ -825,6 +1137,11 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       .housing-grid { grid-template-columns: 1fr; }
       .access-grid { grid-template-columns: 1fr 1fr; }
       .dev-metrics { grid-template-columns: 1fr 1fr; }
+      .recreation-grid { grid-template-columns: 1fr 1fr; }
+      .transit-grid { grid-template-columns: 1fr 1fr; }
+      .greenspace-grid { grid-template-columns: 1fr 1fr; }
+      .accessibility-grid { grid-template-columns: 1fr 1fr; }
+      .pets-grid { grid-template-columns: 1fr 1fr; }
       .service-name { width: 120px; }
       .service-value { width: 120px; }
     }
@@ -858,6 +1175,16 @@ export class NeighbourhoodPageComponent {
     }
 
     return '$' + value.toLocaleString();
+  }
+
+  formatNumber(value: number | null | undefined): string {
+    if (value === null || value === undefined) return '0';
+    return Math.round(value).toLocaleString();
+  }
+
+  formatDecimal1(value: number | null | undefined): string {
+    if (value === null || value === undefined) return '0.0';
+    return (Math.round(value * 10) / 10).toFixed(1);
   }
 
   formatYear(value: number | null): string {

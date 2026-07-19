@@ -10,6 +10,7 @@ using YegLens.Infrastructure.Persistence;
 
 namespace YegLens.IntegrationTests;
 
+[Collection("InMemoryTests")]
 public class ContractTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly WebApplicationFactory<Program> _factory;
@@ -115,9 +116,9 @@ public class ContractTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.NotNull(apiResponse.Data);
         Assert.NotEmpty(apiResponse.Data);
 
-        var item = apiResponse.Data[0];
-        Assert.Equal("garneau", item.Slug);
-        Assert.Equal("Garneau", item.Name);
+        var item = apiResponse.Data.FirstOrDefault(n => n.Slug == "garneau");
+        Assert.NotNull(item);
+        Assert.Equal("Garneau", item!.Name);
         Assert.Equal("Ward 8", item.Ward);
     }
 
