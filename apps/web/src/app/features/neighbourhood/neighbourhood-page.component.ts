@@ -73,7 +73,10 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
               <!-- Brief Card -->
               @if (hasSummary(data)) {
                 <div class="brief-box glass-card">
-                  <h3 class="panel-card-title">Plain-Language Brief</h3>
+                  <div class="ai-brief-header">
+                    <h3 class="panel-card-title">🤖 AI Executive Brief</h3>
+                    <span class="ai-brief-badge">⚡ AI-Powered Analysis</span>
+                  </div>
                   
                   @if (data.summary.overview) {
                     <p class="brief-overview">{{ data.summary.overview }}</p>
@@ -82,7 +85,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                   <div class="brief-grid">
                     @if (data.summary.strengths.length) {
                       <div class="brief-col">
-                        <h4 class="brief-subheading text-emerald">✅ Key Strengths</h4>
+                        <h4 class="brief-subheading text-emerald">✅ AI-Generated Strengths</h4>
                         <ul class="brief-list">
                           @for (s of data.summary.strengths; track s) {
                             <li class="brief-item">
@@ -96,7 +99,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
 
                     @if (data.summary.tradeoffs.length) {
                       <div class="brief-col">
-                        <h4 class="brief-subheading text-coral">⚠️ Potential Trade-offs</h4>
+                        <h4 class="brief-subheading text-coral">⚠️ AI-Generated Trade-offs</h4>
                         <ul class="brief-list">
                           @for (t of data.summary.tradeoffs; track t) {
                             <li class="brief-item">
@@ -140,6 +143,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                       <strong>Data Limitations:</strong> {{ data.summary.dataLimitations }}
                     </p>
                   }
+                  <p class="brief-ai-footer">🤖 Note: This summary brief is compiled by our AI model using city open datasets to extract local strengths and trends.</p>
                 </div>
               }
 
@@ -735,6 +739,36 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       box-shadow: var(--shadow-sm);
       height: 100%;
       box-sizing: border-box;
+    }
+    .ai-brief-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-4);
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      .panel-card-title {
+        margin-bottom: 0;
+      }
+    }
+    .ai-brief-badge {
+      font-size: 9px;
+      font-weight: var(--weight-bold);
+      background: rgba(26, 158, 170, 0.1);
+      color: var(--color-primary-hover);
+      padding: 2px var(--space-3);
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border: 1px solid rgba(26, 158, 170, 0.2);
+    }
+    .brief-ai-footer {
+      font-size: 10px;
+      color: var(--stone-500);
+      margin-top: var(--space-5);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--color-border);
+      font-style: italic;
     }
     .brief-overview {
       font-size: var(--text-sm);

@@ -119,7 +119,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
               <div class="step-number">3</div>
             </div>
             <h3>Review Trade-offs</h3>
-            <p>Compare side-by-side data and read independent, AI-assisted summaries with zero sponsored placements.</p>
+            <p>Compare side-by-side data and read our advanced, AI-generated profiles and trade-offs with zero sponsored placements.</p>
           </div>
         </div>
       </section>
@@ -305,7 +305,10 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
           <div class="spotlight-display glass-card animate-fade-in">
             <div class="spotlight-header">
               <div>
-                <h3 class="spotlight-title">{{ ov.neighbourhood.name }}</h3>
+                <div class="ai-badge-row">
+                  <h3 class="spotlight-title">{{ ov.neighbourhood.name }}</h3>
+                  <span class="ai-badge">🤖 AI Analysis</span>
+                </div>
                 <span class="spotlight-ward">Ward {{ ov.neighbourhood.ward }} · {{ ov.neighbourhood.neighbourhoodType }}</span>
               </div>
               <div class="spotlight-nav-actions">
@@ -394,7 +397,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
               <!-- Column 2: Strengths & Trade-offs -->
               <div class="spotlight-details-panel">
                 <div class="details-section">
-                  <h4 class="details-section-title text-emerald">✅ Key Strengths</h4>
+                  <h4 class="details-section-title text-emerald">✅ AI-Generated Strengths</h4>
                   <ul class="details-list">
                     @for (str of ov.summary.strengths; track str) {
                       <li class="details-item">
@@ -406,7 +409,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                 </div>
 
                 <div class="details-section">
-                  <h4 class="details-section-title text-coral">⚠️ Trade-offs to Consider</h4>
+                  <h4 class="details-section-title text-coral">⚠️ AI-Generated Trade-offs</h4>
                   <ul class="details-list">
                     @for (trd of ov.summary.tradeoffs; track trd) {
                       <li class="details-item">
@@ -418,6 +421,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                 </div>
               </div>
             </div>
+            <p class="spotlight-ai-footer">🤖 Note: Key strengths and tradeoffs are compiled by our AI model based on municipal datasets.</p>
           </div>
         }
       </section>
@@ -1084,7 +1088,32 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     .spotlight-title {
       font-size: var(--text-3xl);
       color: var(--ink-950);
+      margin-bottom: 0;
+    }
+    .ai-badge-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
       margin-bottom: var(--space-1);
+    }
+    .ai-badge {
+      font-size: 10px;
+      font-weight: var(--weight-bold);
+      background: rgba(26, 158, 170, 0.1);
+      color: var(--color-primary-hover);
+      padding: 2px var(--space-2-5);
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border: 1px solid rgba(26, 158, 170, 0.2);
+    }
+    .spotlight-ai-footer {
+      font-size: 11px;
+      color: var(--stone-500);
+      margin-top: var(--space-6);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-border);
+      font-style: italic;
     }
     .spotlight-ward {
       font-size: var(--text-sm);

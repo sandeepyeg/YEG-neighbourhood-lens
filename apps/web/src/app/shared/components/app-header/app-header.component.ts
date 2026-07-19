@@ -15,7 +15,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
               <circle cx="14" cy="14" r="3" fill="currentColor"/>
             </svg>
           </span>
-          <span class="logo-text">YEG Neighbourhood <span class="logo-highlight">Lens</span></span>
+          <span class="logo-text">YEG Neighbourhood <span class="logo-highlight">Lens</span><span class="logo-ai-badge">AI</span></span>
         </a>
         <nav class="header-nav" aria-label="Main navigation">
           <a routerLink="/explore" routerLinkActive="active" class="nav-link">Explore</a>
@@ -64,6 +64,22 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
     }
     .logo-highlight {
       color: var(--color-primary);
+    }
+    .logo-ai-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: var(--weight-bold);
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+      color: var(--white);
+      padding: 1px 5px;
+      border-radius: var(--radius-full);
+      margin-left: var(--space-1-5);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      vertical-align: middle;
+      box-shadow: 0 2px 8px rgba(26, 158, 170, 0.2);
     }
     .header-nav {
       display: flex;
