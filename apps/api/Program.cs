@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Serilog;
 using YegLens.Api.Middleware;
 using YegLens.Application.Interfaces;
@@ -106,11 +107,20 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// —— Auto-seed dataset registry on startup
+// —— Apply migrations and auto-seed dataset registry on startup
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<YegLensDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    if (builder.Configuration.GetValue<bool>("UseInMemoryDatabase"))
+    {
+        await db.Database.EnsureCreatedAsync();
+    }
+    else
+    {
+        await BaselineExistingEnsureCreatedDatabaseAsync(db);
+        await db.Database.MigrateAsync();
+    }
+
     Npgsql.NpgsqlConnection.ClearAllPools();
     if (!db.DataSources.Any())
     {
@@ -133,5 +143,77 @@ app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready");
 
 await app.RunAsync();
+
+static async Task BaselineExistingEnsureCreatedDatabaseAsync(YegLensDbContext db)
+{
+    const string initialMigrationId = "20260719163534_InitialCreate";
+    const string productVersion = "10.0.10";
+
+    var connection = (NpgsqlConnection)db.Database.GetDbConnection();
+    var shouldClose = connection.State != System.Data.ConnectionState.Open;
+    if (shouldClose)
+        await connection.OpenAsync();
+
+    try
+    {
+        var historyExists = await ToRegclassExistsAsync(connection, "public.\"__EFMigrationsHistory\"");
+        if (historyExists)
+            return;
+
+        var modelTables = db.Model.GetEntityTypes()
+            .Select(entity => entity.GetTableName())
+            .Where(tableName => !string.IsNullOrWhiteSpace(tableName))
+            .Distinct()
+            .OrderBy(tableName => tableName)
+            .ToList();
+
+        var existingTables = new List<string>();
+        foreach (var tableName in modelTables)
+        {
+            if (await ToRegclassExistsAsync(connection, $"public.\"{tableName}\""))
+                existingTables.Add(tableName!);
+        }
+
+        if (existingTables.Count == 0)
+            return;
+
+        if (existingTables.Count != modelTables.Count)
+        {
+            var missingTables = modelTables.Except(existingTables).ToList();
+            throw new InvalidOperationException(
+                "The database was created before migrations and does not match the current model. " +
+                "Reset the local Aspire Postgres volume or create a manual migration for the old schema. " +
+                $"Missing tables: {string.Join(", ", missingTables)}");
+        }
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            CREATE TABLE "__EFMigrationsHistory" (
+                "MigrationId" character varying(150) NOT NULL,
+                "ProductVersion" character varying(32) NOT NULL,
+                CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+            );
+
+            INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+            VALUES (@migrationId, @productVersion);
+            """;
+        command.Parameters.AddWithValue("migrationId", initialMigrationId);
+        command.Parameters.AddWithValue("productVersion", productVersion);
+        await command.ExecuteNonQueryAsync();
+    }
+    finally
+    {
+        if (shouldClose)
+            await connection.CloseAsync();
+    }
+}
+
+static async Task<bool> ToRegclassExistsAsync(NpgsqlConnection connection, string regclassName)
+{
+    await using var command = connection.CreateCommand();
+    command.CommandText = "SELECT to_regclass(@regclassName) IS NOT NULL";
+    command.Parameters.AddWithValue("regclassName", regclassName);
+    return (bool)(await command.ExecuteScalarAsync() ?? false);
+}
 
 public partial class Program { }

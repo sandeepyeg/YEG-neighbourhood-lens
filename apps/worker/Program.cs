@@ -88,19 +88,6 @@ try
 
     var host = builder.Build();
 
-    // Ensure database + dataset registry
-    using (var scope = host.Services.CreateScope())
-    {
-        var db = scope.ServiceProvider.GetRequiredService<YegLensDbContext>();
-        await db.Database.EnsureCreatedAsync();
-        Npgsql.NpgsqlConnection.ClearAllPools();
-        if (!db.DataSources.Any())
-        {
-            db.DataSources.AddRange(DatasetRegistry.Entries);
-            await db.SaveChangesAsync();
-        }
-    }
-
     await host.RunAsync();
 }
 catch (Exception ex)
