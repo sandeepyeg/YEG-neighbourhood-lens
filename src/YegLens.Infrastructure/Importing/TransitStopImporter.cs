@@ -39,8 +39,8 @@ public class TransitStopImporter : BaseImporter
             {
                 try
                 {
-                    var lat = record.TryGetProperty("stop_lat", out var la) ? la.GetDouble() : 0;
-                    var lng = record.TryGetProperty("stop_lon", out var lo) ? lo.GetDouble() : 0;
+                    var lat = record.TryGetProperty("stop_lat", out var la) && la.ValueKind != JsonValueKind.Null ? (la.ValueKind == JsonValueKind.Number ? la.GetDouble() : (double.TryParse(la.GetString(), out var parsedLat) ? parsedLat : 0)) : 0;
+                    var lng = record.TryGetProperty("stop_lon", out var lo) && lo.ValueKind != JsonValueKind.Null ? (lo.ValueKind == JsonValueKind.Number ? lo.GetDouble() : (double.TryParse(lo.GetString(), out var parsedLng) ? parsedLng : 0)) : 0;
                     if (lat == 0 && lng == 0) { rejected++; continue; }
                     foreach (var nbh in neighbourhoods)
                     {

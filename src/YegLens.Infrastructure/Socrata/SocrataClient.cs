@@ -20,6 +20,16 @@ public class SocrataClient : ISocrataClient
     {
         _http = http;
         _http.BaseAddress = new Uri("https://data.edmonton.ca/");
+        
+        // Add User-Agent to avoid getting blocked or tarpitted by Socrata CDN
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("YEGNeighbourhoodLens/1.0 (dotnet; contact: developer@yeglens.local)");
+        
+        var appToken = Environment.GetEnvironmentVariable("SOCRATA_APP_TOKEN") ?? Environment.GetEnvironmentVariable("Socrata__AppToken");
+        if (!string.IsNullOrWhiteSpace(appToken))
+        {
+            _http.DefaultRequestHeaders.Add("X-App-Token", appToken);
+        }
+        
         _logger = logger;
     }
 

@@ -30,6 +30,8 @@ public class ParkImporter : BaseImporter
         var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
         foreach (var m in metrics) m.ParksCount = 0;
 
+        var geoJsonReader = new NetTopologySuite.IO.GeoJsonReader();
+
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken))
         {
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
@@ -38,8 +40,18 @@ public class ParkImporter : BaseImporter
             {
                 try
                 {
-                    var lat = record.TryGetProperty("latitude", out var la) ? la.GetDouble() : 0;
-                    var lng = record.TryGetProperty("longitude", out var lo) ? lo.GetDouble() : 0;
+                    double lat = 0;
+                    double lng = 0;
+                    if (record.TryGetProperty("geometry_multipolygon", out var geomProp))
+                    {
+                        var geomJson = geomProp.GetRawText();
+                        var geometry = geoJsonReader.Read<NetTopologySuite.Geometries.MultiPolygon>(geomJson);
+                        if (geometry != null && geometry.IsValid)
+                        {
+                            lat = geometry.Centroid.Y;
+                            lng = geometry.Centroid.X;
+                        }
+                    }
                     if (lat == 0 && lng == 0) { rejected++; continue; }
                     inserted++;
                     foreach (var nbh in neighbourhoods)

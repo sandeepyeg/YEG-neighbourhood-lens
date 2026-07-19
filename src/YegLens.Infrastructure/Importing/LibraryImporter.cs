@@ -38,8 +38,8 @@ public class LibraryImporter : BaseImporter
             {
                 try
                 {
-                    var lat = record.TryGetProperty("latitude", out var la) ? double.Parse(la.GetString()!) : 0;
-                    var lng = record.TryGetProperty("longitude", out var lo) ? double.Parse(lo.GetString()!) : 0;
+                    var lat = record.TryGetProperty("latitude", out var la) && la.ValueKind != JsonValueKind.Null ? (la.ValueKind == JsonValueKind.Number ? la.GetDouble() : (double.TryParse(la.GetString(), out var dLat) ? dLat : 0)) : 0;
+                    var lng = record.TryGetProperty("longitude", out var lo) && lo.ValueKind != JsonValueKind.Null ? (lo.ValueKind == JsonValueKind.Number ? lo.GetDouble() : (double.TryParse(lo.GetString(), out var dLng) ? dLng : 0)) : 0;
                     if (lat == 0 && lng == 0) { rejected++; continue; }
                     foreach (var nbh in neighbourhoods)
                     {
