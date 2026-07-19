@@ -230,7 +230,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
             </div>
 
             <!-- Right: Ranked Results -->
-            <div class="fit-results">
+            <div class="fit-results glass-card">
               @if (hasActiveWeights()) {
                 <div class="ranked-header">
                   <h3>🎯 Matching Results</h3>
@@ -238,7 +238,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                 </div>
                 <div class="ranked-list">
                   @for (res of rankedFitResults(); track res.slug; let idx = $index) {
-                    <div class="ranked-item glass-card animate-slide-up" [style.animation-delay.ms]="idx * 50">
+                    <div class="ranked-item animate-slide-up" [style.animation-delay.ms]="idx * 50">
                       <div class="rank-badge" [class.rank-first]="idx === 0">#{{ idx + 1 }}</div>
                       
                       <div class="ranked-details">
@@ -266,7 +266,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                   }
                 </div>
               } @else {
-                <div class="empty-fit glass-card">
+                <div class="empty-fit">
                   <span class="empty-icon">🎛️</span>
                   <h3>Calculate Your Fit</h3>
                   <p>Move the sliders on the left to prioritize what you care about. We'll score and rank the neighbourhoods instantly!</p>
@@ -799,15 +799,19 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
     .fit-grid {
       display: grid;
-      grid-template-columns: 0.9fr 1.15fr;
+      grid-template-columns: 0.95fr 1.05fr;
       gap: var(--space-10);
-      align-items: flex-start;
+      align-items: stretch;
     }
     .fit-sliders {
       background: rgba(26, 35, 42, 0.6);
       border: 1px solid rgba(255, 255, 255, 0.1);
       padding: var(--space-8);
       border-radius: var(--radius-xl);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      box-sizing: border-box;
     }
     .fit-card-title {
       font-size: var(--text-xl);
@@ -876,7 +880,14 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     }
 
     .fit-results {
-      min-height: 400px;
+      background: rgba(26, 35, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: var(--space-8);
+      border-radius: var(--radius-xl);
+      box-sizing: border-box;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
     }
     .ranked-header {
       display: flex;
@@ -896,6 +907,25 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       display: flex;
       flex-direction: column;
       gap: var(--space-4);
+      flex-grow: 1;
+      max-height: 480px;
+      overflow-y: auto;
+      padding-right: var(--space-2);
+      
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+      &::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: var(--radius-full);
+      }
+      &::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: var(--radius-full);
+        &:hover {
+          background: rgba(255, 255, 255, 0.3);
+        }
+      }
     }
     .ranked-item {
       display: flex;
@@ -997,11 +1027,8 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       align-items: center;
       justify-content: center;
       text-align: center;
-      min-height: 400px;
-      border: 1px dashed rgba(255, 255, 255, 0.15);
-      border-radius: var(--radius-xl);
+      flex-grow: 1;
       padding: var(--space-8);
-      background: rgba(255, 255, 255, 0.02);
     }
     .empty-icon {
       font-size: 3rem;
