@@ -5,27 +5,6 @@
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// ── Infrastructure containers ──────────────────────────────────────────────
-
-var postgres = builder
-    .AddPostgres("postgres")
-    .WithImage("postgis/postgis")
-    .WithImageTag("16-3.4")
-    .WithDataVolume("yeglens-postgres-data-v2");
-
-var yeglensDb = postgres.AddDatabase("YegLens", "yeglens");
-
-// Redis cache (official Aspire integration, auto-configures connection string)
-var redis = builder
-    .AddRedis("redis");
-
-// RabbitMQ message broker (official Aspire integration)
-var rabbit = builder
-    .AddRabbitMQ("rabbitmq")
-    .WithManagementPlugin(port: 15672);
-
-// ── .NET Projects ──────────────────────────────────────────────────────────
-
 // Load .env file from root
 var envPath = Path.Combine(builder.AppHostDirectory, "..", "..", ".env");
 var envVars = new Dictionary<string, string>();
@@ -44,6 +23,42 @@ if (File.Exists(envPath))
         envVars[key] = val;
     }
 }
+
+string GetLocalValue(string key, string fallback = "") =>
+    envVars.GetValueOrDefault(key) ?? Environment.GetEnvironmentVariable(key) ?? fallback;
+
+var postgresUsername = builder.AddParameter("postgresUsername", GetLocalValue("POSTGRES_USER", "postgres"));
+var postgresPasswordValue = GetLocalValue("POSTGRES_PASSWORD");
+var postgresPassword = string.IsNullOrWhiteSpace(postgresPasswordValue)
+    ? builder.AddParameter("postgresPassword", secret: true)
+    : builder.AddParameter("postgresPassword", postgresPasswordValue, secret: true);
+
+var rabbitUsername = builder.AddParameter("rabbitUsername", GetLocalValue("RABBITMQ_USERNAME", "guest"));
+var rabbitPasswordValue = GetLocalValue("RABBITMQ_PASSWORD");
+var rabbitPassword = string.IsNullOrWhiteSpace(rabbitPasswordValue)
+    ? builder.AddParameter("rabbitPassword", secret: true)
+    : builder.AddParameter("rabbitPassword", rabbitPasswordValue, secret: true);
+
+// ── Infrastructure containers ──────────────────────────────────────────────
+
+var postgres = builder
+    .AddPostgres("postgres", userName: postgresUsername, password: postgresPassword)
+    .WithImage("postgis/postgis")
+    .WithImageTag("16-3.4")
+    .WithDataVolume("yeglens-postgres-data-v2");
+
+var yeglensDb = postgres.AddDatabase("YegLens", "yeglens");
+
+// Redis cache (official Aspire integration, auto-configures connection string)
+var redis = builder
+    .AddRedis("redis");
+
+// RabbitMQ message broker (official Aspire integration)
+var rabbit = builder
+    .AddRabbitMQ("rabbitmq", userName: rabbitUsername, password: rabbitPassword)
+    .WithManagementPlugin(port: 15672);
+
+// ── .NET Projects ──────────────────────────────────────────────────────────
 
 var geminiKey = envVars.GetValueOrDefault("GEMINI_API_KEY") ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? "";
 var geminiPrimaryModelName = envVars.GetValueOrDefault("GEMINI_PRIMARY_MODEL_NAME") ?? Environment.GetEnvironmentVariable("GEMINI_PRIMARY_MODEL_NAME") ?? "";

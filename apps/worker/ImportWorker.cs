@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using YegLens.Infrastructure.Importing;
 using YegLens.Infrastructure.Persistence;
 
@@ -7,6 +8,7 @@ namespace YegLens.Worker;
 public class ImportWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly NpgsqlDataSource _dataSource;
     private readonly ILogger<ImportWorker> _logger;
 
     private static readonly Dictionary<string, TimeSpan> DefaultSchedules = new()
@@ -62,9 +64,13 @@ public class ImportWorker : BackgroundService
             .Select((key, index) => new { key, index })
             .ToDictionary(item => item.key, item => item.index);
 
-    public ImportWorker(IServiceScopeFactory scopeFactory, ILogger<ImportWorker> logger)
+    public ImportWorker(
+        IServiceScopeFactory scopeFactory,
+        NpgsqlDataSource dataSource,
+        ILogger<ImportWorker> logger)
     {
         _scopeFactory = scopeFactory;
+        _dataSource = dataSource;
         _logger = logger;
     }
 
@@ -94,19 +100,46 @@ public class ImportWorker : BackgroundService
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<YegLensDbContext>();
 
-                if (await db.DataSources.AnyAsync(ct))
+                if (await IsDataSourceSeedAvailableAsync(db, ct))
                 {
+                    await _dataSource.ReloadTypesAsync(ct);
+                    NpgsqlConnection.ClearAllPools();
                     _logger.LogInformation("Database seed is available; imports can start");
                     return;
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogInformation(ex, "Waiting for API migrations and seed data before imports start");
+                _logger.LogDebug(ex, "Database is not ready for imports yet");
             }
 
+            _logger.LogInformation("Waiting for API migrations and seed data before imports start");
             await Task.Delay(TimeSpan.FromSeconds(5), ct);
         }
+    }
+
+    private static async Task<bool> IsDataSourceSeedAvailableAsync(YegLensDbContext db, CancellationToken ct)
+    {
+        if (!await db.Database.CanConnectAsync(ct))
+        {
+            return false;
+        }
+
+        var connection = db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open)
+        {
+            await connection.OpenAsync(ct);
+        }
+
+        await using var tableCommand = connection.CreateCommand();
+        tableCommand.CommandText = "SELECT to_regclass('public.\"DataSources\"') IS NOT NULL";
+        var tableExists = await tableCommand.ExecuteScalarAsync(ct);
+        if (tableExists is not true)
+        {
+            return false;
+        }
+
+        return await db.DataSources.AnyAsync(ct);
     }
 
     private async Task RunAllImportsAsync(CancellationToken ct)

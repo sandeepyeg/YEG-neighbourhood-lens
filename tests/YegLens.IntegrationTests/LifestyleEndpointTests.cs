@@ -163,7 +163,7 @@ public class LifestyleEndpointTests : IClassFixture<WebApplicationFactory<Progra
         Assert.NotNull(result?.Data);
         Assert.Equal(450, result.Data.TreeCount);
         Assert.Equal(300, result.Data.TreesPerSqKm);
-        Assert.True(result.Data.Limitations.Contains("City-maintained"));
+        Assert.Contains("City-maintained", result.Data.Limitations);
     }
 
     [Fact]

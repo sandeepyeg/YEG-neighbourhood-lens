@@ -27,9 +27,17 @@ if (builder.Configuration.GetValue<bool>("UseInMemoryDatabase"))
 }
 else
 {
-    builder.Services.AddDbContext<YegLensDbContext>(options =>
+    builder.Services.AddSingleton(_ =>
+    {
+        var dataSourceBuilder = new NpgsqlDataSourceBuilder(
+            builder.Configuration.GetConnectionString("YegLens"));
+        dataSourceBuilder.UseNetTopologySuite();
+        return dataSourceBuilder.Build();
+    });
+
+    builder.Services.AddDbContext<YegLensDbContext>((sp, options) =>
         options.UseNpgsql(
-            builder.Configuration.GetConnectionString("YegLens"),
+            sp.GetRequiredService<NpgsqlDataSource>(),
             npgsql => npgsql.UseNetTopologySuite()
                             .MigrationsAssembly("YegLens.Api")));
 }
@@ -123,6 +131,7 @@ using (var scope = app.Services.CreateScope())
     {
         await BaselineExistingEnsureCreatedDatabaseAsync(db);
         await db.Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<NpgsqlDataSource>().ReloadTypesAsync();
     }
 
     Npgsql.NpgsqlConnection.ClearAllPools();

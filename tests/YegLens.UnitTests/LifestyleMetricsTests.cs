@@ -118,7 +118,6 @@ public class AccessibilityMetricsTests
     [Fact]
     public void AccessibleAmenityCount_IncludesWashrooms()
     {
-        var washroomCount = 5;
         var isAccessible = true;
         var accessibleCount = isAccessible ? 1 : 0;
 

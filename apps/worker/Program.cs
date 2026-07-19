@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 using Serilog;
 using YegLens.Application.Interfaces;
 using YegLens.Infrastructure.Caching;
@@ -25,9 +26,17 @@ try
               .WriteTo.Console());
 
     // Database
-    builder.Services.AddDbContext<YegLensDbContext>(options =>
+    builder.Services.AddSingleton(_ =>
+    {
+        var dataSourceBuilder = new NpgsqlDataSourceBuilder(
+            builder.Configuration.GetConnectionString("YegLens"));
+        dataSourceBuilder.UseNetTopologySuite();
+        return dataSourceBuilder.Build();
+    });
+
+    builder.Services.AddDbContext<YegLensDbContext>((sp, options) =>
         options.UseNpgsql(
-            builder.Configuration.GetConnectionString("YegLens"),
+            sp.GetRequiredService<NpgsqlDataSource>(),
             npgsql => npgsql.UseNetTopologySuite()));
 
     // Redis

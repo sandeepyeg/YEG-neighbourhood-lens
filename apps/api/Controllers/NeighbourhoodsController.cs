@@ -478,11 +478,12 @@ public class NeighbourhoodsController : ControllerBase
     private async Task<ResponseMetadata> BuildMetadataFromDb()
     {
         var sources = await _db.DataSources
+            .Where(d => d.LastSuccessfulImportUtc.HasValue)
             .Select(d => new SourceInfoDto(
                 d.DisplayName,
                 d.SocrataDatasetId,
-                d.LastSourceModifiedUtc ?? DateTime.MinValue,
-                d.LastSuccessfulImportUtc ?? DateTime.MinValue))
+                d.LastSourceModifiedUtc ?? d.LastSuccessfulImportUtc!.Value,
+                d.LastSuccessfulImportUtc!.Value))
             .ToListAsync();
 
         return new ResponseMetadata(DateTime.UtcNow, sources);
