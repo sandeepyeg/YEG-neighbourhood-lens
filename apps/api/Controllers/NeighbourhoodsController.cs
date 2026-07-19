@@ -97,22 +97,18 @@ public class NeighbourhoodsController : ControllerBase
             .AsNoTracking()
             .ToListAsync();
         var cityAverageByCategory = allServiceRequestRows
-            .GroupBy(sr => new { sr.NeighbourhoodId, ServiceCategory = NormalizeServiceCategory(sr.ServiceCategory) })
-            .Select(g =>
-            {
-                var propertyCount = g.Max(sr => sr.ResidentialPropertyCount);
-                return new
-                {
-                    g.Key.ServiceCategory,
-                    RequestsPerThousand = propertyCount > 0
-                        ? (double)g.Sum(sr => sr.RequestCount) / propertyCount * 1000
-                        : 0
-                };
-            })
-            .GroupBy(x => x.ServiceCategory)
+            .GroupBy(sr => NormalizeServiceCategory(sr.ServiceCategory))
             .ToDictionary(
                 g => g.Key,
-                g => Math.Round(g.Average(x => x.RequestsPerThousand), 1));
+                g =>
+                {
+                    var propertyCountByNeighbourhood = g
+                        .GroupBy(sr => sr.NeighbourhoodId)
+                        .Sum(neighbourhoodRows => neighbourhoodRows.Max(sr => sr.ResidentialPropertyCount));
+                    return propertyCountByNeighbourhood > 0
+                        ? Math.Round((double)g.Sum(sr => sr.RequestCount) / propertyCountByNeighbourhood * 1000, 1)
+                        : 0;
+                });
 
         var serviceRequests = allServiceRequestRows
             .Where(sr => sr.NeighbourhoodId == neighbourhood.Id)

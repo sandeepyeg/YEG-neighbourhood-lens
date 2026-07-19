@@ -53,10 +53,15 @@ public class NaturalizedAreaImporter : BaseImporter
                     var recordId = AttributeValue(feature.Attributes, "objectid")
                         ?? AttributeValue(feature.Attributes, "id")
                         ?? Guid.NewGuid().ToString();
-                    var area = geom.Area;
+                    var sourceAreaSquareMetres = AttributeDouble(feature.Attributes, "area");
+                    if (sourceAreaSquareMetres <= 0)
+                    {
+                        rejected++;
+                        continue;
+                    }
 
                     _db.NaturalizedAreas.Add(NaturalizedArea.Create(
-                        recordId, geom, null, area,
+                        recordId, geom, null, sourceAreaSquareMetres,
                         attributesJson: JsonSerializer.Serialize(ToDictionary(feature.Attributes))));
                     inserted++;
                     fetched++;
@@ -68,8 +73,11 @@ public class NaturalizedAreaImporter : BaseImporter
                             var intersection = nbh.Geometry!.Intersection(geom);
                             if (intersection != null && !intersection.IsEmpty)
                             {
+                                var intersectionRatio = geom.Area > 0
+                                    ? Math.Clamp(intersection.Area / geom.Area, 0, 1)
+                                    : 1;
                                 areaByNeighbourhood.TryGetValue(nbh.Id, out var a);
-                                areaByNeighbourhood[nbh.Id] = a + intersection.Area;
+                                areaByNeighbourhood[nbh.Id] = a + sourceAreaSquareMetres * intersectionRatio;
                             }
                         }
                         catch { /* skip */ }
@@ -105,4 +113,10 @@ public class NaturalizedAreaImporter : BaseImporter
 
     private static string? AttributeValue(NetTopologySuite.Features.IAttributesTable attributes, string name) =>
         attributes.Exists(name) ? attributes[name]?.ToString() : null;
+
+    private static double AttributeDouble(NetTopologySuite.Features.IAttributesTable attributes, string name)
+    {
+        var value = AttributeValue(attributes, name);
+        return double.TryParse(value, out var parsed) ? parsed : 0;
+    }
 }

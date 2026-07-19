@@ -23,6 +23,11 @@ import { Component, Input } from '@angular/core';
     </div>
   `,
   styles: [`
+    :host {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
     .metric-card {
       background: var(--color-bg-surface);
       border: 1px solid var(--color-border);
@@ -31,6 +36,7 @@ import { Component, Input } from '@angular/core';
       display: flex;
       flex-direction: column;
       gap: var(--space-2);
+      flex: 1;
       &.has-color {
         border-left: 4px solid;
       }

@@ -64,14 +64,9 @@ public class AggregationService
         // Calculate percentiles
         var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
 
-        foreach (var metric in metrics)
-        {
-            metric.ParksCount = CalculatePercentile(metrics, m => m.ParksCount, metric.ParksCount);
-        }
-
-        // For percentiles, we'd calculate for each neighbourhood relative to all others
         var parksValues = metrics.Select(m => (double)m.ParksCount).OrderBy(v => v).ToList();
         var playgroundsValues = metrics.Select(m => (double)m.PlaygroundsCount).OrderBy(v => v).ToList();
+        var accessiblePlaygroundsValues = metrics.Select(m => (double)m.AccessiblePlaygroundsCount).OrderBy(v => v).ToList();
         var transitValues = metrics.Select(m => m.TransitStopsPerSqKm).OrderBy(v => v).ToList();
 
         // Fetch all assessment aggregates once and group by NeighbourhoodId to get the latest year's assessment
@@ -83,9 +78,13 @@ public class AggregationService
                 g => g.OrderByDescending(a => a.AssessmentYear).FirstOrDefault()
             );
 
-        var assessmentValues = allAssessments
+        var latestAssessments = assessmentsByNbh.Values
+            .Where(assessment => assessment != null)
+            .Cast<PropertyAssessmentAggregate>()
+            .ToList();
+        var assessmentValues = latestAssessments
             .Select(a => (double)a.MedianAssessedValue).OrderBy(v => v).ToList();
-        var yearBuiltValues = allAssessments
+        var yearBuiltValues = latestAssessments
             .Where(a => a.MedianYearBuilt.HasValue)
             .Select(a => (double)a.MedianYearBuilt!.Value).OrderBy(v => v).ToList();
 
@@ -113,6 +112,7 @@ public class AggregationService
 
             percentile.ParksPercentile = PercentileRank(parksValues, metric.ParksCount);
             percentile.PlaygroundsPercentile = PercentileRank(playgroundsValues, metric.PlaygroundsCount);
+            percentile.AccessiblePlaygroundsPercentile = PercentileRank(accessiblePlaygroundsValues, metric.AccessiblePlaygroundsCount);
             percentile.TransitStopsPerSqKmPercentile = PercentileRank(transitValues, metric.TransitStopsPerSqKm);
             percentile.MedianAssessedValuePercentile = assessment != null
                 ? PercentileRank(assessmentValues, (double)assessment.MedianAssessedValue) : 0.5;
@@ -223,8 +223,4 @@ public class AggregationService
         return (double)rank / sorted.Count;
     }
 
-    private static int CalculatePercentile<T>(List<T> items, Func<T, int> selector, int value)
-    {
-        return value; // Pass through — actual percentile stored in NeighbourhoodPercentile
-    }
 }
