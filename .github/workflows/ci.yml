@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [release]
   push:
-    branches: [main]
+    branches: [release]
 
 env:
   DOTNET_VERSION: "10.0.x"
