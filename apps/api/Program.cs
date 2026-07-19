@@ -111,6 +111,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<YegLensDbContext>();
     await db.Database.EnsureCreatedAsync();
+    Npgsql.NpgsqlConnection.ClearAllPools();
     if (!db.DataSources.Any())
     {
         db.DataSources.AddRange(DatasetRegistry.Entries);
