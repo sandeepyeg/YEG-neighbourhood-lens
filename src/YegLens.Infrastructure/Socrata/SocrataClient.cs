@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Web;
 using Microsoft.Extensions.Logging;
 using YegLens.Application.Interfaces;
 
@@ -55,12 +56,27 @@ public class SocrataClient : ISocrataClient
     public async IAsyncEnumerable<string> GetRowsAsync(
         string datasetId,
         int pageSize = 1000,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default,
+        string? query = null)
     {
         var offset = 0;
         while (!cancellationToken.IsCancellationRequested)
         {
-            var url = $"resource/{datasetId}.json?$limit={pageSize}&$offset={offset}";
+            var queryString = HttpUtility.ParseQueryString(string.Empty);
+            queryString["$limit"] = pageSize.ToString();
+            queryString["$offset"] = offset.ToString();
+            queryString["$order"] = ":id";
+
+            if (!string.IsNullOrWhiteSpace(query))
+            {
+                var filters = HttpUtility.ParseQueryString(query.TrimStart('?'));
+                foreach (var key in filters.AllKeys.Where(k => k != null))
+                {
+                    queryString[key!] = filters[key];
+                }
+            }
+
+            var url = $"resource/{datasetId}.json?{queryString}";
             _logger.LogDebug("Fetching {Url}", url);
 
             var response = await _http.GetStringAsync(url, cancellationToken);

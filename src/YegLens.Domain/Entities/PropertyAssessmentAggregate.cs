@@ -51,4 +51,54 @@ public class PropertyAssessmentAggregate
             CalculatedUtc = DateTime.UtcNow
         };
     }
+
+    public void FillMissingDetails(
+        int? medianYearBuilt,
+        double? garagePct,
+        double? singleDetachedPct,
+        double? rowHousePct,
+        double? apartmentPct,
+        int sourceRecordCount)
+    {
+        var changed = false;
+
+        if (!MedianYearBuilt.HasValue && medianYearBuilt.HasValue)
+        {
+            MedianYearBuilt = medianYearBuilt;
+            changed = true;
+        }
+
+        if (!GaragePercentage.HasValue && garagePct.HasValue)
+        {
+            GaragePercentage = garagePct;
+            changed = true;
+        }
+
+        if (!SingleDetachedPercentage.HasValue && singleDetachedPct.HasValue)
+        {
+            SingleDetachedPercentage = singleDetachedPct;
+            changed = true;
+        }
+
+        if (!RowHousePercentage.HasValue && rowHousePct.HasValue)
+        {
+            RowHousePercentage = rowHousePct;
+            changed = true;
+        }
+
+        if (!ApartmentPercentage.HasValue && apartmentPct.HasValue)
+        {
+            ApartmentPercentage = apartmentPct;
+            changed = true;
+        }
+
+        if (sourceRecordCount > SourceRecordCount)
+        {
+            SourceRecordCount = sourceRecordCount;
+            changed = true;
+        }
+
+        if (changed)
+            CalculatedUtc = DateTime.UtcNow;
+    }
 }

@@ -88,7 +88,6 @@ public class NeighbourhoodsController : ControllerBase
             .Where(a => a.NeighbourhoodId == neighbourhood.Id)
             .OrderBy(a => a.AssessmentYear)
             .ToListAsync();
-        var assessment = assessments.LastOrDefault();
 
         var summary = await _db.NeighbourhoodSummaries
             .OrderByDescending(s => s.MetricsVersion)
@@ -120,7 +119,7 @@ public class NeighbourhoodsController : ControllerBase
             neighbourhood.IsResidential,
             neighbourhood.Description ?? "",
             neighbourhood.AreaSqKm,
-            MapHousing(assessments, assessment),
+            MapHousing(assessments),
             MapAmenities(metrics),
             MapDevelopment(metrics),
             MapDisruptions(metrics),
@@ -158,23 +157,42 @@ public class NeighbourhoodsController : ControllerBase
             BuildMetadata()));
     }
 
-    private static NeighbourhoodHousingDto MapHousing(List<PropertyAssessmentAggregate> list, PropertyAssessmentAggregate? a)
+    private static NeighbourhoodHousingDto MapHousing(List<PropertyAssessmentAggregate> list)
     {
-        if (a == null)
+        var valueSource = list
+            .OrderByDescending(x => x.AssessmentYear)
+            .FirstOrDefault(x => x.MedianAssessedValue > 0);
+
+        if (valueSource == null)
             return new NeighbourhoodHousingDto(0, 0, 0, null, null, null, null, null, 0, 0, new());
 
+        var medianYearBuilt = LatestValue(list, x => x.MedianYearBuilt);
+        var garagePercentage = LatestValue(list, x => x.GaragePercentage);
+        var singleDetachedPercentage = LatestValue(list, x => x.SingleDetachedPercentage);
+        var rowHousePercentage = LatestValue(list, x => x.RowHousePercentage);
+        var apartmentPercentage = LatestValue(list, x => x.ApartmentPercentage);
+
         return new NeighbourhoodHousingDto(
-            a.MedianAssessedValue,
-            a.LowerQuartileAssessedValue,
-            a.UpperQuartileAssessedValue,
-            a.MedianYearBuilt,
-            a.GaragePercentage,
-            a.SingleDetachedPercentage,
-            a.RowHousePercentage,
-            a.ApartmentPercentage,
-            a.ResidentialPropertyCount,
-            a.AssessmentYear,
+            valueSource.MedianAssessedValue,
+            valueSource.LowerQuartileAssessedValue,
+            valueSource.UpperQuartileAssessedValue,
+            medianYearBuilt,
+            garagePercentage,
+            singleDetachedPercentage,
+            rowHousePercentage,
+            apartmentPercentage,
+            valueSource.ResidentialPropertyCount,
+            valueSource.AssessmentYear,
             list.Select(x => new AssessmentTrendPointDto(x.AssessmentYear, x.MedianAssessedValue)).ToList());
+    }
+
+    private static T? LatestValue<T>(List<PropertyAssessmentAggregate> list, Func<PropertyAssessmentAggregate, T?> selector)
+        where T : struct
+    {
+        return list
+            .OrderByDescending(x => x.AssessmentYear)
+            .Select(selector)
+            .FirstOrDefault(value => value.HasValue);
     }
 
     private static NeighbourhoodDisruptionsDto MapDisruptions(NeighbourhoodCurrentMetric? m)

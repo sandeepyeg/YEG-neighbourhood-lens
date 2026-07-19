@@ -44,12 +44,10 @@ public class HistoricalAssessmentImporter : BaseImporter
 
         var limitEnv = Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS");
         var limitImports = limitEnv != null && limitEnv.Equals("true", StringComparison.OrdinalIgnoreCase);
-        var pageCount = 0;
+        var query = limitImports ? "$where=assessment_year >= '2023'" : null;
 
-        await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 10000, cancellationToken))
+        await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 10000, cancellationToken, query))
         {
-            pageCount++;
-            if (limitImports && pageCount > 5) break;
 
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
             fetched += records.Count;
@@ -127,7 +125,17 @@ public class HistoricalAssessmentImporter : BaseImporter
             var garageCount = garageMap.GetValueOrDefault(key, 0);
             var garagePct = (double)garageCount / values.Count * 100;
 
-            if (!existingAggregates.ContainsKey((key.nbhId, key.year)))
+            if (existingAggregates.TryGetValue((key.nbhId, key.year), out var existing))
+            {
+                existing.FillMissingDetails(
+                    medianYearBuilt,
+                    garagePct,
+                    null,
+                    null,
+                    null,
+                    values.Count);
+            }
+            else
             {
                 var aggregate = PropertyAssessmentAggregate.Create(
                     key.nbhId, key.year, values.Count, median,

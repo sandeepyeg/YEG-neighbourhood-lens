@@ -30,21 +30,18 @@ public class ServiceRequestImporter : BaseImporter
         var rejected = 0;
         var inserted = 0;
 
-        // Aggregate: neighbourhood_id → year → month → category → count
-        var aggregates = new Dictionary<string, Dictionary<string, int>>();
+        var aggregates = new Dictionary<(string NeighbourhoodId, int Year, int Month, string Category), int>();
 
         var neighbourhoods = await _db.Neighbourhoods
             .Where(n => n.IsResidential)
             .ToDictionaryAsync(n => n.CityNeighbourhoodId, n => n.Id, cancellationToken);
 
-        var limitEnv = Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS");
-        var limitImports = limitEnv != null && limitEnv.Equals("true", StringComparison.OrdinalIgnoreCase);
-        var pageCount = 0;
+        var query = Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS")?.Equals("true", StringComparison.OrdinalIgnoreCase) == true
+            ? $"$where=year = {DateTime.UtcNow.Year}"
+            : null;
 
-        await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken))
+        await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken, query))
         {
-            pageCount++;
-            if (limitImports && pageCount > 10) break;
 
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
             fetched += records.Count;
@@ -60,26 +57,41 @@ public class ServiceRequestImporter : BaseImporter
                     var month = record.TryGetProperty("month_number", out var m) ? m.GetInt32() : 1;
                     var category = record.TryGetProperty("service_category", out var cat) ? (cat.GetString() ?? "Unknown") : "Unknown";
 
-                    var key = $"{nbhId}|{year}|{month}|{category}";
-                    if (!aggregates.ContainsKey(key)) aggregates[key] = new();
-                    aggregates[key][category] = aggregates[key].GetValueOrDefault(category, 0) + 1;
+                    var key = (nbhId, year, month, category);
+                    aggregates[key] = aggregates.GetValueOrDefault(key, 0) + 1;
                 }
                 catch { rejected++; }
             }
         }
 
-        foreach (var (key, _) in aggregates)
-        {
-            var parts = key.Split('|');
-            var nbhId = parts[0];
-            var year = int.Parse(parts[1]);
-            var month = int.Parse(parts[2]);
-            var category = parts[3];
+        if (aggregates.Count == 0)
+            throw new InvalidOperationException("311 request import returned no usable rows; keeping existing aggregates");
 
-            if (!neighbourhoods.ContainsKey(nbhId)) continue;
+        var importedYears = aggregates.Keys.Select(k => k.Year).Distinct().ToList();
+        var existing = await _db.ServiceRequestAggregates
+            .Where(sr => importedYears.Contains(sr.Year))
+            .ToListAsync(cancellationToken);
+        _db.ServiceRequestAggregates.RemoveRange(existing);
+
+        var assessmentCounts = await _db.PropertyAssessmentAggregates
+            .ToListAsync(cancellationToken);
+        var residentialPropertyCounts = assessmentCounts
+            .GroupBy(a => a.NeighbourhoodId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(a => a.AssessmentYear).First().ResidentialPropertyCount);
+
+        foreach (var (key, count) in aggregates)
+        {
+            if (!neighbourhoods.TryGetValue(key.NeighbourhoodId, out var neighbourhoodId)) continue;
 
             var entity = ServiceRequestAggregate.Create(
-                neighbourhoods[nbhId], year, month, category, 1, 100);
+                neighbourhoodId,
+                key.Year,
+                key.Month,
+                key.Category,
+                count,
+                residentialPropertyCounts.GetValueOrDefault(neighbourhoodId));
 
             _db.ServiceRequestAggregates.Add(entity);
             inserted++;

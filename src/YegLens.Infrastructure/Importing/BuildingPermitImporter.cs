@@ -28,10 +28,6 @@ public class BuildingPermitImporter : BaseImporter
     {
         var cutOffDate = DateTime.UtcNow.AddMonths(-12);
 
-        // Reset building permit counts for all neighbourhoods
-        var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
-        foreach (var m in metrics) m.BuildingPermits12Months = 0;
-
         var fetched = 0;
         var rejected = 0;
         var neighbourhoodPermitCounts = new Dictionary<Guid, int>();
@@ -40,14 +36,11 @@ public class BuildingPermitImporter : BaseImporter
             .Where(n => n.IsResidential)
             .ToDictionaryAsync(n => n.CityNeighbourhoodId, n => n.Id, cancellationToken);
 
-        var limitEnv = Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS");
-        var limitImports = limitEnv != null && limitEnv.Equals("true", StringComparison.OrdinalIgnoreCase);
-        var pageCount = 0;
+        var cutOffStr = cutOffDate.ToString("yyyy-MM-ddTHH:mm:ss");
+        var query = $"$where=issue_date >= '{cutOffStr}'";
 
-        await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken))
+        await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken, query))
         {
-            pageCount++;
-            if (limitImports && pageCount > 10) break;
 
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
             fetched += records.Count;
@@ -76,6 +69,12 @@ public class BuildingPermitImporter : BaseImporter
                 catch { rejected++; }
             }
         }
+
+        if (fetched == 0)
+            throw new InvalidOperationException("Building permit import returned no rows; keeping existing metrics");
+
+        var metrics = await _db.NeighbourhoodCurrentMetrics.ToListAsync(cancellationToken);
+        foreach (var m in metrics) m.BuildingPermits12Months = 0;
 
         foreach (var (nbhId, count) in neighbourhoodPermitCounts)
         {

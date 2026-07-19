@@ -3,7 +3,7 @@ namespace YegLens.Application.Interfaces;
 public interface ISocrataClient
 {
     Task<SocrataMetadata> GetMetadataAsync(string datasetId, CancellationToken cancellationToken);
-    IAsyncEnumerable<string> GetRowsAsync(string datasetId, int pageSize = 1000, CancellationToken cancellationToken = default);
+    IAsyncEnumerable<string> GetRowsAsync(string datasetId, int pageSize = 1000, CancellationToken cancellationToken = default, string? query = null);
     Task<string> GetGeoJsonAsync(string datasetId, CancellationToken cancellationToken);
 }
 

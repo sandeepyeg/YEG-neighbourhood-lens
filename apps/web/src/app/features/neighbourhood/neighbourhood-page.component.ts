@@ -38,7 +38,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                 <span class="fact-label">Median assessment</span>
               </div>
               <div class="hero-fact">
-                <span class="fact-value">{{ data.housing.medianYearBuilt }}</span>
+                <span class="fact-value">{{ formatYear(data.housing.medianYearBuilt) }}</span>
                 <span class="fact-label">Typical year built</span>
               </div>
               <div class="hero-fact">
@@ -93,7 +93,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
               [subtitle]="'Middle 50%: ' + formatCurrency(data.housing.lowerQuartileValue) + ' – ' + formatCurrency(data.housing.upperQuartileValue)"
             />
             <app-metric-card
-              [value]="data.housing.medianYearBuilt"
+              [value]="formatYear(data.housing.medianYearBuilt)"
               label="Median year built"
               [percentile]="data.percentiles['medianYearBuilt'] * 100"
             />
@@ -142,28 +142,28 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                 <div class="type-row">
                   <span class="type-label">Single detached</span>
                   <div class="type-track">
-                    <div class="type-fill" [style.width.%]="data.housing.singleDetachedPercentage"></div>
+                    <div class="type-fill" [style.width.%]="percentageWidth(data.housing.singleDetachedPercentage)"></div>
                   </div>
-                  <span class="type-pct">{{ data.housing.singleDetachedPercentage }}%</span>
+                  <span class="type-pct">{{ formatPercent(data.housing.singleDetachedPercentage) }}</span>
                 </div>
                 <div class="type-row">
                   <span class="type-label">Row house</span>
                   <div class="type-track">
-                    <div class="type-fill" [style.width.%]="data.housing.rowHousePercentage" [style.background]="'var(--prairie-500)'"></div>
+                    <div class="type-fill" [style.width.%]="percentageWidth(data.housing.rowHousePercentage)" [style.background]="'var(--prairie-500)'"></div>
                   </div>
-                  <span class="type-pct">{{ data.housing.rowHousePercentage }}%</span>
+                  <span class="type-pct">{{ formatPercent(data.housing.rowHousePercentage) }}</span>
                 </div>
                 <div class="type-row">
                   <span class="type-label">Apartment</span>
                   <div class="type-track">
-                    <div class="type-fill" [style.width.%]="data.housing.apartmentPercentage" [style.background]="'var(--river-500)'"></div>
+                    <div class="type-fill" [style.width.%]="percentageWidth(data.housing.apartmentPercentage)" [style.background]="'var(--river-500)'"></div>
                   </div>
-                  <span class="type-pct">{{ data.housing.apartmentPercentage }}%</span>
+                  <span class="type-pct">{{ formatPercent(data.housing.apartmentPercentage) }}</span>
                 </div>
               </div>
               <div class="housing-extra">
                 <span>{{ data.housing.residentialPropertyCount.toLocaleString() }} residential properties</span>
-                <span>{{ data.housing.garagePercentage }}% with garage</span>
+                <span>{{ formatPercent(data.housing.garagePercentage) }} with garage</span>
               </div>
             </div>
           </div>
@@ -852,8 +852,24 @@ export class NeighbourhoodPageComponent {
     });
   }
 
-  formatCurrency(value: number): string {
+  formatCurrency(value: number | null): string {
+    if (value === null || value === undefined || value <= 0) {
+      return 'No data';
+    }
+
     return '$' + value.toLocaleString();
+  }
+
+  formatYear(value: number | null): string {
+    return value ? value.toString() : 'No data';
+  }
+
+  formatPercent(value: number | null): string {
+    return value === null || value === undefined ? 'No data' : `${Math.round(value)}%`;
+  }
+
+  percentageWidth(value: number | null): number {
+    return Math.max(0, Math.min(value ?? 0, 100));
   }
 
   maxAssessment(data: NeighbourhoodOverview): number {

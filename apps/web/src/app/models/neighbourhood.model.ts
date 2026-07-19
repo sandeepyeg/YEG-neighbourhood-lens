@@ -14,11 +14,11 @@ export interface HousingMetrics {
   medianAssessedValue: number;
   lowerQuartileValue: number;
   upperQuartileValue: number;
-  medianYearBuilt: number;
-  garagePercentage: number;
-  singleDetachedPercentage: number;
-  rowHousePercentage: number;
-  apartmentPercentage: number;
+  medianYearBuilt: number | null;
+  garagePercentage: number | null;
+  singleDetachedPercentage: number | null;
+  rowHousePercentage: number | null;
+  apartmentPercentage: number | null;
   residentialPropertyCount: number;
   assessmentYear: number;
   assessmentTrend: AssessmentYearPoint[];

@@ -42,19 +42,12 @@ public class PropertyAssessmentImporter : BaseImporter
             .ToDictionaryAsync(n => n.CityNeighbourhoodId, n => n, cancellationToken);
 
         var recordsByNbh = new Dictionary<string, List<decimal>>();
-        var yearBuiltByNbh = new Dictionary<string, List<int>>();
         var garageByNbh = new Dictionary<string, int>();
         var fetched = 0;
         var rejected = 0;
 
-        var limitEnv = Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS");
-        var limitImports = limitEnv != null && limitEnv.Equals("true", StringComparison.OrdinalIgnoreCase);
-        var pageCount = 0;
-
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken))
         {
-            pageCount++;
-            if (limitImports && pageCount > 10) break;
 
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
             fetched += records.Count;
@@ -86,6 +79,9 @@ public class PropertyAssessmentImporter : BaseImporter
                 catch { rejected++; }
             }
         }
+
+        if (recordsByNbh.Count == 0)
+            throw new InvalidOperationException("Current assessment import returned no usable rows; keeping existing aggregates");
 
         // Aggregate and persist
         var currentYear = DateTime.UtcNow.Year;
