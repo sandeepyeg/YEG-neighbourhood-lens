@@ -1,7 +1,9 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-footer',
+  imports: [RouterLink],
   template: `
     <footer class="footer">
       <div class="footer-inner">
@@ -10,10 +12,10 @@ import { Component } from '@angular/core';
         </div>
         <div class="footer-bottom">
           <nav aria-label="Footer links">
-            <a href="/methodology">How It Works</a>
-            <a href="/data-sources">Data Sources</a>
-            <a href="/about">About</a>
-            <a href="/privacy">Privacy</a>
+            <a routerLink="/methodology">How It Works</a>
+            <a routerLink="/data-sources">Data Sources</a>
+            <a routerLink="/about">About</a>
+            <a routerLink="/privacy">Privacy</a>
           </nav>
           <span class="footer-copy">Built with Edmonton open data</span>
         </div>
@@ -24,8 +26,8 @@ import { Component } from '@angular/core';
     .footer {
       background: var(--color-bg-inverse);
       color: var(--color-text-inverse);
-      margin-top: var(--space-20);
-      padding: var(--space-12) 0 var(--space-8);
+      margin-top: var(--space-8);
+      padding: var(--space-8) 0 var(--space-6);
     }
     .footer-inner {
       max-width: var(--container-max);
@@ -34,7 +36,7 @@ import { Component } from '@angular/core';
     }
     .footer-disclaimer {
       max-width: 720px;
-      margin-bottom: var(--space-8);
+      margin-bottom: var(--space-4);
       font-size: var(--text-sm);
       color: var(--stone-500);
       line-height: var(--leading-relaxed);
@@ -46,7 +48,7 @@ import { Component } from '@angular/core';
       flex-wrap: wrap;
       gap: var(--space-4);
       border-top: 1px solid var(--ink-700);
-      padding-top: var(--space-6);
+      padding-top: var(--space-4);
       nav {
         display: flex;
         gap: var(--space-6);

@@ -1,5 +1,5 @@
-import { Component, signal, computed } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, signal, computed, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { getAllNeighbourhoodOverviews, getFeaturedComparisons } from '../../core/state/fixtures';
 import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
@@ -38,6 +38,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                   placeholder="e.g., Summerside, Garneau..."
                   [ngModel]="searchQuery()"
                   (ngModelChange)="onSearchChange($event)"
+                  (keydown.enter)="searchOnMap()"
                   (focus)="showSuggestions.set(true)"
                   (blur)="onSearchBlur()"
                   class="search-input focus-ring"
@@ -48,7 +49,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                 }
               </div>
               
-              @if (showSuggestions() && filteredSuggestions().length > 0) {
+              @if (showSuggestions() && searchQuery().trim().length > 0) {
                 <div class="suggestions-dropdown glass-card animate-fade-in">
                   @for (n of filteredSuggestions(); track n.neighbourhood.slug) {
                     <button class="suggestion-item" (mousedown)="selectSuggestion(n.neighbourhood.slug)">
@@ -59,6 +60,14 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                       <span class="suggestion-arrow">→</span>
                     </button>
                   }
+                  
+                  <button class="suggestion-item map-search-option" (mousedown)="searchOnMap()">
+                    <div class="suggestion-info">
+                      <span class="suggestion-name">🗺️ View "{{ searchQuery() }}" on Interactive Map</span>
+                      <span class="suggestion-ward">Explore in YEG Map view</span>
+                    </div>
+                    <span class="suggestion-arrow">→</span>
+                  </button>
                 </div>
               }
             </div>
@@ -496,12 +505,12 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     //—— Hero
     .hero {
       position: relative;
-      min-height: 650px;
+      min-height: 500px;
       display: flex;
       align-items: center;
       overflow: hidden;
-      padding-top: var(--space-16);
-      padding-bottom: var(--space-16);
+      padding-top: var(--space-10);
+      padding-bottom: var(--space-10);
     }
     .hero-bg {
       position: absolute;
@@ -657,6 +666,23 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       color: var(--color-primary);
       font-weight: var(--weight-bold);
     }
+    .map-search-option {
+      background: var(--snow-50);
+      border-top: 1px dashed var(--color-border);
+      &:hover {
+        background: var(--color-primary-light);
+        .suggestion-name {
+          color: var(--color-primary-hover);
+        }
+      }
+      .suggestion-name {
+        color: var(--color-primary);
+        font-weight: var(--weight-bold);
+      }
+      .suggestion-ward {
+        color: var(--stone-500);
+      }
+    }
 
     //—— Section Headers
     .section-header {
@@ -690,7 +716,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
 
     //—— How it works
     .how {
-      padding: var(--space-20) var(--container-padding);
+      padding: var(--space-12) var(--container-padding);
     }
     .steps {
       display: grid;
@@ -755,7 +781,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
     .fit-finder-section {
       background: var(--ink-950);
       color: var(--white);
-      padding: var(--space-24) var(--container-padding);
+      padding: var(--space-16) var(--container-padding);
       .section-heading {
         color: var(--white);
       }
@@ -989,9 +1015,8 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
       max-width: 320px;
     }
 
-    //—— Spotlight Section
     .spotlight-section {
-      padding: var(--space-20) var(--container-padding);
+      padding: var(--space-12) var(--container-padding);
     }
     .tab-list-wrapper {
       max-width: 800px;
@@ -1197,7 +1222,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
 
     //—— Featured comparisons
     .featured {
-      padding: var(--space-20) var(--container-padding);
+      padding: var(--space-12) var(--container-padding);
     }
     .comparison-grid {
       display: grid;
@@ -1249,7 +1274,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
 
     //—— Trust
     .trust {
-      padding: var(--space-20) var(--container-padding);
+      padding: var(--space-12) var(--container-padding);
     }
     .trust-box {
       border-radius: var(--radius-xl);
@@ -1315,13 +1340,13 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
 
     //—— CTA
     .cta {
-      padding: var(--space-12) var(--container-padding) var(--space-20);
+      padding: var(--space-10) var(--container-padding) var(--space-12);
     }
     .cta-inner {
       background: linear-gradient(135deg, var(--ink-900) 0%, var(--ink-950) 100%);
       color: var(--white);
       border-radius: var(--radius-xl);
-      padding: var(--space-16) var(--space-12);
+      padding: var(--space-10) var(--space-8);
       text-align: center;
       border: 1px solid rgba(255, 255, 255, 0.08);
       box-shadow: var(--shadow-xl);
@@ -1411,6 +1436,8 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
   `]
 })
 export class LandingPageComponent {
+  private router = inject(Router);
+
   // Static comparisons
   featuredComparisons = getFeaturedComparisons();
 
@@ -1471,6 +1498,15 @@ export class LandingPageComponent {
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
+    }
+  }
+
+  // Action: Search map directly with the query
+  searchOnMap(): void {
+    const query = this.searchQuery().trim();
+    if (query) {
+      this.router.navigate(['/explore'], { queryParams: { q: query } });
+      this.showSuggestions.set(false);
     }
   }
 

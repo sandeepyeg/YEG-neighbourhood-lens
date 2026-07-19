@@ -1,6 +1,6 @@
-import { Component, computed, signal, OnInit } from '@angular/core';
+import { Component, computed, signal, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NeighbourhoodMapComponent } from '../../core/map/neighbourhood-map.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { ApiService } from '../../core/api/api.service';
@@ -339,6 +339,9 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
   `]
 })
 export class ExplorePageComponent implements OnInit {
+  private api = inject(ApiService);
+  private route = inject(ActivatedRoute);
+
   searchQuery = signal('');
   selectedSlug = signal<string | null>(null);
   neighbourhoods = signal<Neighbourhood[]>([]);
@@ -347,13 +350,31 @@ export class ExplorePageComponent implements OnInit {
   previewError = signal(false);
   mobileView = signal<'map' | 'list'>('map');
 
-  constructor(private api: ApiService) {}
-
   ngOnInit(): void {
+    // Read route query parameters
+    this.route.queryParamMap.subscribe((queryParams) => {
+      const q = queryParams.get('q');
+      if (q) {
+        this.searchQuery.set(q);
+        this.mobileView.set('list');
+      }
+    });
+
     this.api.getNeighbourhoods().subscribe({
       next: (data) => {
         this.neighbourhoods.set(data);
         this.listError.set(false);
+
+        // Auto-select match if query parameter is set
+        const query = this.searchQuery().toLowerCase().trim();
+        if (query) {
+          const match = data.find(
+            (n) => n.name.toLowerCase() === query || n.slug === query
+          );
+          if (match) {
+            this.selectNeighbourhood(match.slug);
+          }
+        }
       },
       error: () => {
         this.neighbourhoods.set([]);
