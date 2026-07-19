@@ -91,8 +91,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
               [color]="'var(--river-500)'"
             />
             <app-metric-card
-              [value]="data.housing.medianAssessedValue"
-              [unit]="'dollars'"
+              [value]="formatCurrency(data.housing.medianAssessedValue)"
               label="Median assessed value"
               [percentile]="data.percentiles['medianAssessedValue'] * 100"
               [subtitle]="'Middle 50%: ' + formatCurrency(data.housing.lowerQuartileValue) + ' – ' + formatCurrency(data.housing.upperQuartileValue)"
@@ -288,7 +287,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
               [color]="'var(--river-500)'"
             />
             <app-metric-card
-              [value]="data.cycling?.bikeRouteLengthKm ?? 0"
+              [value]="formatDistanceKm(data.cycling?.bikeRouteLengthKm)"
               [unit]="'km'"
               label="Bike routes"
               [percentile]="(data.percentiles['bikeRoute'] ?? 0) * 100"
@@ -311,7 +310,7 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
         <!-- Section 8: Green Space & Trails -->
         <section class="section-greenspace container">
           <h2 class="section-title">Green space & trails</h2>
-          @if (hasImportedSource(data, ['udbt-eiax', 'ct88-r8tk'])) {
+          @if (hasImportedSource(data, ['eecg-fc54', 'ct88-r8tk'])) {
             <div class="greenspace-grid">
               <app-metric-card
                 [value]="(data.greenSpace?.treeCount ?? 0).toLocaleString()"
@@ -325,10 +324,10 @@ import type { NeighbourhoodOverview } from '../../models/neighbourhood.model';
                 [color]="'var(--spruce-600)'"
               />
               <app-metric-card
-                [value]="formatDecimal1(data.greenSpace?.naturalizedAreaPct)"
+                [value]="formatSmallPercent(data.greenSpace?.naturalizedAreaPct)"
                 [unit]="'%'"
                 label="Naturalized areas"
-                [percentile]="(data.percentiles['naturalizedArea'] ?? 0) * 100"
+                [percentile]="(data.greenSpace?.naturalizedAreaPct ?? 0) > 0 ? (data.percentiles['naturalizedArea'] ?? 0) * 100 : null"
                 [color]="'var(--prairie-500)'"
               />
             </div>
@@ -1226,6 +1225,21 @@ export class NeighbourhoodPageComponent {
 
   formatDecimal1(value: number | null | undefined): string {
     if (value === null || value === undefined) return '0.0';
+    return (Math.round(value * 10) / 10).toFixed(1);
+  }
+
+  formatDistanceKm(value: number | null | undefined): string {
+    if (value === null || value === undefined || value <= 0) return '0';
+    if (value < 0.1) return '<0.1';
+    return value.toLocaleString(undefined, {
+      minimumFractionDigits: value < 10 ? 1 : 0,
+      maximumFractionDigits: value < 10 ? 1 : 0,
+    });
+  }
+
+  formatSmallPercent(value: number | null | undefined): string {
+    if (value === null || value === undefined || value <= 0) return '0';
+    if (value < 0.1) return '<0.1';
     return (Math.round(value * 10) / 10).toFixed(1);
   }
 

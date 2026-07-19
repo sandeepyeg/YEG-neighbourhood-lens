@@ -40,7 +40,10 @@ public class PlaygroundImporter : BaseImporter
                 {
                     var nbhId = record.TryGetProperty("neighbourhood_id", out var n) ? n.GetString() : null;
                     if (nbhId == null) { rejected++; continue; }
-                    var isAccessible = record.TryGetProperty("accessibility", out var a) && a.GetString() == "Accessible";
+                    var accessibility = record.TryGetProperty("accessibility", out var a) ? a.GetString() : null;
+                    var isAccessible = accessibility != null &&
+                        accessibility.Contains("accessible", StringComparison.OrdinalIgnoreCase) &&
+                        !accessibility.Equals("Unknown", StringComparison.OrdinalIgnoreCase);
                     var nbh = neighbourhoods.FirstOrDefault(x => x.CityNeighbourhoodId == nbhId);
                     if (nbh == null) continue;
                     var m = metrics.FirstOrDefault(x => x.NeighbourhoodId == nbh.Id);

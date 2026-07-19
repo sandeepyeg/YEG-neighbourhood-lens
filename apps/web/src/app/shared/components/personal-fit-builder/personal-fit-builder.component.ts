@@ -22,29 +22,29 @@ const PREFERENCES: PreferenceControl[] = [
     <h2 class="title">What matters most to you?</h2>
     <p class="subtitle">Adjust the sliders based on your priorities. We'll calculate how well this neighbourhood matches.</p>
 
-    @if (!needsMorePriorities()) {
-      <div class="preferences">
-        @for (pref of preferences; track pref.key) {
-          <div class="pref-row">
-            <div class="pref-header">
-              <span class="pref-label">{{ pref.label }}</span>
-              <span class="pref-value">{{ weights[pref.key]() }}</span>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="5"
-              step="1"
-              [value]="weights[pref.key]()"
-              (input)="setWeight(pref.key, $any($event.target).valueAsNumber)"
-              class="pref-slider"
-              [attr.aria-label]="pref.label"
-            />
-            <span class="pref-hint">{{ pref.description }}</span>
+    <div class="preferences">
+      @for (pref of preferences; track pref.key) {
+        <div class="pref-row">
+          <div class="pref-header">
+            <span class="pref-label">{{ pref.label }}</span>
+            <span class="pref-value">{{ weights[pref.key]() }}</span>
           </div>
-        }
-      </div>
+          <input
+            type="range"
+            min="0"
+            max="5"
+            step="1"
+            [value]="weights[pref.key]()"
+            (input)="setWeight(pref.key, $any($event.target).valueAsNumber)"
+            class="pref-slider"
+            [attr.aria-label]="pref.label"
+          />
+          <span class="pref-hint">{{ pref.description }}</span>
+        </div>
+      }
+    </div>
 
+    @if (!needsMorePriorities()) {
       <div class="fit-result animate-fade-in">
         <div class="fit-badge-container">
           <span class="fit-badge" [class]="fitBadgeClass()">{{ fitBadgeText() }}</span>
@@ -72,7 +72,7 @@ const PREFERENCES: PreferenceControl[] = [
         }
       </div>
     } @else {
-      <p class="insufficient">Select at least two priorities above to see your personal fit.</p>
+      <p class="insufficient">Set at least two sliders above to see your personal fit.</p>
     }
   `,
   styles: [`
@@ -297,7 +297,7 @@ export class PersonalFitBuilderComponent {
       { key: 'transitStopsPerSqKm', lowerBetter: false },
       { key: 'nearestLibraryKm', lowerBetter: true },
       { key: 'medianYearBuilt', lowerBetter: false },
-      { key: 'medianAssessedValue', lowerBetter: false },
+      { key: 'medianAssessedValue', lowerBetter: true },
       { key: 'buildingPermits12Months', lowerBetter: false },
       { key: 'activeDisruptions', lowerBetter: true },
     ];

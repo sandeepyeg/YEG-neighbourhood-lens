@@ -512,8 +512,36 @@ public class NeighbourhoodsController : ControllerBase
 
     private async Task<ResponseMetadata> BuildMetadataFromDb()
     {
+        var detailDatasetIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "65fr-66s6",
+            "q7d6-ambg",
+            "qi6a-xuwt",
+            "gdd9-eqv9",
+            "9nqb-w48x",
+            "jn25-zspi",
+            "bubb-yjc9",
+            "fhxi-cnhe",
+            "996c-239n",
+            "24uj-dj8v",
+            "2ccn-pwtu",
+            "k4tx-5k8p",
+            "q7ua-agfg",
+            "nz3t-vyg3",
+            "kaps-rk7z",
+            "jyra-si4k",
+            "my5s-s4eh",
+            "gngq-scch",
+            "h5ce-uubp",
+            "eecg-fc54",
+            "ct88-r8tk",
+            "fw8s-c5qn",
+            "5squ-mg4w",
+        };
+
         var sources = await _db.DataSources
             .Where(d => d.Status == DataSourceStatus.Active && d.LastSuccessfulImportUtc.HasValue)
+            .Where(d => detailDatasetIds.Contains(d.SocrataDatasetId))
             .Select(d => new SourceInfoDto(
                 d.DisplayName,
                 d.SocrataDatasetId,
