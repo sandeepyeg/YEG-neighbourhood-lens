@@ -58,7 +58,7 @@ public class ServiceRequestImporter : BaseImporter
 
                     var year = record.TryGetProperty("year", out var y) ? y.GetInt32() : DateTime.UtcNow.Year;
                     var month = record.TryGetProperty("month_number", out var m) ? m.GetInt32() : 1;
-                    var category = record.TryGetProperty("service_category", out var cat) ? cat.GetString() : "Unknown";
+                    var category = record.TryGetProperty("service_category", out var cat) ? (cat.GetString() ?? "Unknown") : "Unknown";
 
                     var key = $"{nbhId}|{year}|{month}|{category}";
                     if (!aggregates.ContainsKey(key)) aggregates[key] = new();

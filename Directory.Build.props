@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- Suppress the Microsoft.OpenApi 2.0.0 vulnerability advisory (GHSA-v5pm-xwqc-g5wc).
+         Microsoft.AspNetCore.OpenApi 10.x still depends on this version; no fix is available upstream yet.
+         Tracked at: https://github.com/microsoft/OpenAPI.NET/issues -->
+    <NuGetAuditSuppress>https://github.com/advisories/GHSA-v5pm-xwqc-g5wc</NuGetAuditSuppress>
+  </PropertyGroup>
+</Project>
