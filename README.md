@@ -1,202 +1,212 @@
-# YEG Neighbourhood Lens
+# 🗺️ YEG Neighbourhood Lens
 
-**Know the neighbourhood before you make the move.**
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Node.js Version](https://img.shields.io/badge/Node.js-22.x%20%7C%2024.x%20%7C%2026.x-green)](https://nodejs.org/)
+[![Angular](https://img.shields.io/badge/Angular-22-dd0031.svg)](https://angular.dev/)
+[![.NET Core](https://img.shields.io/badge/.NET-10.0-512bd4.svg)](https://dotnet.microsoft.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-336791.svg)](https://www.postgresql.org/)
+[![PostGIS](https://img.shields.io/badge/PostGIS-3.4-002f5c.svg)](https://postgis.net/)
+[![Redis](https://img.shields.io/badge/Redis-7-dc382d.svg)](https://redis.io/)
+[![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3-ff6600.svg)](https://www.rabbitmq.com/)
 
-YEG Neighbourhood Lens helps people understand Edmonton neighbourhoods before renting, buying, or moving. It aggregates City of Edmonton open data — parks, transit, property assessments, development, construction, and community services — into clear, visually rich neighbourhood profiles.
+> **Know the neighbourhood before you make the move.**
+>
+> YEG Neighbourhood Lens is a modern web application designed to help prospective renters, homebuyers, and residents explore and compare Edmonton neighbourhoods. By aggregating public data from the City of Edmonton Open Data Portal, it provides objective, metric-driven neighbourhood profiles, spatial analytics, and custom lifestyle fit matching.
 
-> YEG Neighbourhood Lens is an independent project and is not affiliated with or endorsed by the City of Edmonton. Information is provided for general research purposes and should be verified with official sources before making housing decisions.
-
----
-
-## Project Status
-
-Active development. The repository includes:
-
-- Angular frontend for exploring and comparing Edmonton neighbourhoods
-- ASP.NET Core API with EF Core migrations
-- Background worker for importing and aggregating City of Edmonton open data
-- Local Aspire orchestration for PostgreSQL/PostGIS, Redis, RabbitMQ, API, worker, and web
-- Docker-based production deployment assets
+*Note: YEG Neighbourhood Lens is an independent open-source project and is not affiliated with, sponsored by, or endorsed by the City of Edmonton.*
 
 ---
 
-## Architecture
+## 🚀 Key Features
+
+* **Interactive Map Viewer (MapLibre GL):** Browse Edmonton neighbourhoods visually, color-coded by custom suitability scoring.
+* **Personal Fit Builder:** Personalize metric priorities (e.g., proximity to transit, parks, off-leash areas, playgrounds) to calculate custom suitability percentiles.
+* **Historical Housing Trends:** View aggregated property valuation histories and development permit metrics represented in interactive charts (powered by Apache ECharts).
+* **AI-Generated Summaries:** Get structured plain-language neighbourhood overviews compiled by Gemini AI from aggregate statistics, with a robust fallback to rule-based deterministic summaries.
+* **Background Data Harvesting:** Background workers continuously pull, validate, and page through City data, associating coordinate points with neighbourhood boundaries using PostGIS spatial indexes.
+* **Local Orchestration:** Seamless developer experience powered by `.NET Aspire`, managing PostgreSQL, Redis, RabbitMQ, background workers, and frontends in one execution.
+
+---
+
+## 🏛️ System Architecture
+
+The monorepo uses a decoupled architecture connecting C# services with an Angular single-page frontend.
 
 ```
-Angular 22 SPA → Caddy → ASP.NET Core 10 API → PostgreSQL 16 + PostGIS
-                                  ↕                      ↕
-                               Redis 7            RabbitMQ 3
-                                                       ↕
-                                        .NET Background Worker
-                                                       ↕
-                                           Edmonton Socrata API
-                                                       ↓
-                                              Gemini API (optional)
+                  ┌──────────────────────────────────────────────┐
+                  │              Angular 22 SPA                  │
+                  └──────────────────────┬───────────────────────┘
+                                         │
+                                       HTTPS
+                                         │
+                                         ▼
+                  ┌──────────────────────────────────────────────┐
+                  │                 Caddy Proxy                  │
+                  └──────────────────────┬───────────────────────┘
+                                         │
+                                       /api/*
+                                         │
+                                         ▼
+                  ┌──────────────────────────────────────────────┐
+                  │            ASP.NET Core 10 API               │
+                  └──────┬───────────────┬───────────────┬───────┘
+                         │               │               │
+                      EF Core          Redis           AMQP
+                         │            (Caching)          │
+                         ▼               │               ▼
+  ┌──────────────────────────┐           │        ┌──────────────┐
+  │ PostgreSQL 16 + PostGIS  │◄──────────┼───────►│  RabbitMQ 3  │
+  └──────────────────────────┘           │        └──────┬───────┘
+                         ▲               │               │
+                      EF Core            │             AMQP
+                         │               │               │
+                         └───────────────┼───────────────┘
+                                         │
+                                         ▼
+                  ┌──────────────────────────────────────────────┐
+                  │        .NET 10 Background Worker             │
+                  └──────────────────────┬───────────────────────┘
+                                         │
+                                     HTTPS Poll
+                                         │
+                                         ▼
+                  ┌──────────────────────────────────────────────┐
+                  │         Edmonton Socrata Open API            │
+                  └──────────────────────────────────────────────┘
 ```
 
-**Stack:** Angular 22 · TypeScript · .NET 10 · EF Core · PostgreSQL · PostGIS · Redis · RabbitMQ · MapLibre GL · ECharts
+A detailed explanation of data ingestion pipelines and C4 Model diagrams is available in the [Architecture Specification Documentation](docs/architecture/system-context.md).
 
 ---
 
-## Quick Start
+## 📁 Project Structure
+
+```
+yeg-neighbourhood-lens/
+  ├── apps/
+  │   ├── web/                    # Angular 22 SPA client application
+  │   ├── api/                    # ASP.NET Core 10 Web API service
+  │   ├── worker/                 # Background task runner & data importer
+  │   └── apphost/                # .NET Aspire orchestration host
+  ├── src/
+  │   ├── YegLens.Domain/         # Core entities & aggregate boundaries
+  │   ├── YegLens.Application/    # Use cases, interfaces, & business logic
+  │   ├── YegLens.Infrastructure/ # Database context, caching, RabbitMQ, Socrata client
+  │   └── YegLens.Contracts/      # Shared API request/response DTOs
+  ├── tests/
+  │   ├── YegLens.UnitTests/      # Logic, scoring, & parsing tests
+  │   ├── YegLens.IntegrationTests/ # Endpoint contract & EF Core integration tests
+  │   ├── YegLens.ArchitectureTests/# ArchUnit architecture enforcement tests
+  │   ├── YegLens.DataQualityTests/ # Raw data ingestion sanity tests
+  │   └── e2e/                    # Playwright end-to-end integration tests
+  └── deployment/
+      ├── docker/                 # Container definition assets
+      ├── caddy/                  # Caddy reverse proxy configuration
+      └── scripts/                # Database backup & restore utilities
+```
+
+---
+
+## 🛠️ Getting Started
 
 ### Prerequisites
 
-- Node.js 22.22.3+, 24.15.0+, or 26+
-- .NET SDK 10.0
-- Docker + Docker Compose
+To build and run the complete stack locally, you need:
+* **Node.js:** `^22.22.3 || ^24.15.0 || >=26.0.0`
+* **.NET SDK:** `10.0` or higher
+* **Docker:** + Docker Compose
 
-### 1. Clone and install
+### 1. Clone & Install Dependencies
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/your-username/yeg-neighbourhood-lens.git
 cd yeg-neighbourhood-lens
-
 npm --prefix apps/web install --include=dev
 ```
 
-### 2. Configure local environment
+### 2. Configure Local Settings
 
-The app runs without optional API keys. For AI summaries or Docker Compose deployment, copy the example file and fill in values. Aspire only needs the Gemini and feature flag values; Docker Compose also needs the infrastructure values.
+The application runs out of the box using default developer profiles. If you wish to configure optional credentials, copy the example environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-Do not commit `.env`; it is intentionally ignored.
+*Note: `.env` is gitignored and will never be committed to repository history.*
 
-### 3. Start the local stack
+#### Configuration Options
+
+| Key | Description | Default |
+|-----|-------------|---------|
+| `POSTGRES_PASSWORD` | PostgreSQL superuser password | `change_me_in_production` |
+| `RABBITMQ_PASSWORD` | RabbitMQ administration password | `change_me_in_production` |
+| `SOCRATA_APP_TOKEN` | Socrata API token (prevents client throttling) | `""` (Optional) |
+| `GEMINI_API_KEY` | Google Gemini API credential for AI summaries | `""` (Optional) |
+| `ENABLE_AI_SUMMARIES`| Toggles Gemini API summary generation | `false` |
+| `LIMIT_DEV_IMPORTS` | Throttles background import page count to speed up dev seeding | `true` |
+
+### 3. Run the Application
+
+Start the local development stack via .NET Aspire orchestration:
 
 ```bash
 dotnet run --project apps/apphost/YegLens.AppHost.csproj
 ```
 
-Aspire prints a dashboard URL. The API applies migrations on startup, seeds the data source registry, and the worker imports data in the background.
-
-Open http://localhost:4200 after the web resource is running.
-
----
-
-## Project Structure
-
-```
-yeg-neighbourhood-lens/
-  apps/
-    web/                  # Angular 22 SPA
-    api/                  # ASP.NET Core Web API
-    worker/               # Background import/aggregation worker
-  src/
-    YegLens.Domain/       # Domain entities, value objects
-    YegLens.Application/  # Application services, DTOs
-    YegLens.Infrastructure/ # EF Core, Redis, RabbitMQ, Socrata
-    YegLens.Contracts/    # Shared API contracts
-  tests/
-    YegLens.UnitTests/
-    YegLens.IntegrationTests/
-    YegLens.ArchitectureTests/
-    YegLens.DataQualityTests/
-    e2e/                  # Playwright
-  deployment/
-    docker/               # Dockerfiles
-    caddy/                # Caddy reverse proxy
-    scripts/              # Backup, restore, deploy
-  docs/
-    architecture/         # C4 diagrams, ADRs
-    data/                 # Dataset inventory
-```
+* Aspire automatically spins up local Docker containers for **PostgreSQL/PostGIS**, **Redis**, and **RabbitMQ**.
+* Database migrations apply automatically on startup.
+* The Background Worker triggers initial dataset ingestion in the background.
+* Open the **Aspire Dashboard** URL printed in your console to monitor container statuses, console logs, and endpoint metrics.
+* Open [http://localhost:4200](http://localhost:4200) to view the client application in your browser.
 
 ---
 
-## Data Sources
+## 🧪 Testing and Verification
 
-All data comes from the City of Edmonton Open Data Portal (Socrata). 14 datasets validated as of July 18, 2026:
-
-| Dataset | ID | Updated |
-|---------|-----|---------|
-| Neighbourhoods | 65fr-66s6 | Jul 11, 2026 |
-| Parks | gdd9-eqv9 | Jul 11, 2026 |
-| Playgrounds | 9nqb-w48x | Jul 11, 2026 |
-| Libraries | jn25-zspi | Jul 14, 2026 |
-| Transit Stops | bubb-yjc9 | Apr 18, 2026 |
-| Schools (EPSB) | 996c-239n | Apr 20, 2026 |
-| Building Permits | 24uj-dj8v | Jul 18, 2026 |
-| Development Permits | 2ccn-pwtu | Jul 18, 2026 |
-| Traffic Disruptions | k4tx-5k8p | Jul 18, 2026 |
-| 311 Requests | q7ua-agfg | Jul 18, 2026 |
-| Current Assessments | q7d6-ambg | Jul 11, 2026 |
-| Historical Assessments | qi6a-xuwt | Jan 12, 2026 |
-
-Full dataset inventory: [docs/data/dataset-inventory.md](docs/data/dataset-inventory.md)
-
----
-
-## Ethical Design
-
-This application explicitly does NOT:
-- Rank neighbourhoods as "best" or "worst"
-- Use crime data or make safety claims
-- Rank schools or guarantee attendance
-- Make financial predictions or investment recommendations
-- Use protected demographic characteristics
-- Expose raw property records or personal information
-
-These rules should guide product, data, and copy decisions throughout the project.
-
----
-
-## Testing
-
+### .NET Backend Tests
+Run unit, integration, architecture, and data quality tests:
 ```bash
-# .NET
 dotnet test
+```
 
-# Angular build
+### Front-End Compilation Check
+```bash
 npm --prefix apps/web run build
+```
 
-# E2E (requires Playwright)
+### End-to-End Tests
+Ensure Playwright dependencies are installed, then run smoke tests:
+```bash
+npx playwright install
 npx playwright test
 ```
 
----
-
-## Deployment
-
-Production deployment uses container images for the API, worker, and web frontend:
-
+### Database Backup & Restore Verification
+Verify that automated cron backups are fully recoverable:
 ```bash
-# Build images locally
-docker build -f deployment/docker/Dockerfile.api -t yeglens-api .
-docker build -f deployment/docker/Dockerfile.worker -t yeglens-worker .
-docker build -f deployment/docker/Dockerfile.web -t yeglens-web .
-
-# Deploy
-docker compose -f docker-compose.production.yml up -d
+export POSTGRES_PASSWORD=your_password
+./tests/verify_backup_restore.sh
 ```
 
-Set `API_IMAGE`, `WORKER_IMAGE`, `WEB_IMAGE`, `SITE_HOST`, and required secrets in your deployment environment or `.env`.
+---
+
+## ⚖️ Ethical Design & Privacy Constraints
+
+This project is built around strict data guidelines to prevent common biases found in real estate aggregation platforms:
+
+1. **No Neighbourhood Rankings:** We do not publish rankings labeling neighbourhoods as "best" or "worst". Custom preference lens values are unique to each browser session.
+2. **Safety Privacy & Decoupling:** We do not pull, display, or aggregate criminal record maps, preventing crime-related demographic bias.
+3. **No Private Real Estate Data:** Valuation datasets are median calculations aggregated by the City. Individual property addresses or valuations are not displayed or queried.
+4. **Transparent Data Source Tracking:** Every metric displayed includes detailed data freshness indicators and references back to the original Edmonton open dataset.
 
 ---
 
-## Environment Variables
+## 📄 License
 
-Copy `.env.example` to `.env` and fill in values:
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-```bash
-cp .env.example .env
-```
+## 🤝 Acknowledgments
 
-Required for Docker Compose: `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`  
-Optional: `SOCRATA_APP_TOKEN`, `GEMINI_API_KEY`, `GEMINI_PRIMARY_MODEL_NAME`, `GEMINI_FALLBACK_MODEL_NAME`, `GEMINI_PREMIUM_MODEL_NAME` (app works without AI)
+* Geospatial boundaries and indicators sourced from the **[City of Edmonton Open Data Portal](https://data.edmonton.ca/)**.
+* Base maps rendered using open coordinates from **[OpenFreeMap](https://openfreemap.org/)** and **[OpenStreetMap](https://www.openstreetmap.org/)** contributors.
 
----
-
-## License
-
-MIT
-
----
-
-## Acknowledgments
-
-Built with data from the [City of Edmonton Open Data Portal](https://data.edmonton.ca/).  
-Maps provided by [OpenFreeMap](https://openfreemap.org/) and [OpenStreetMap](https://www.openstreetmap.org/) contributors.
