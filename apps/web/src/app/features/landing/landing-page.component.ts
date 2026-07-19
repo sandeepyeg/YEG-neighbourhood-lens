@@ -100,7 +100,7 @@ import { getFeaturedComparisons } from '../../core/state/fixtures';
     //—— Hero
     .hero {
       position: relative;
-      min-height: 560px;
+      min-height: 600px;
       display: flex;
       align-items: center;
       overflow: hidden;
@@ -112,27 +112,29 @@ import { getFeaturedComparisons } from '../../core/state/fixtures';
     }
     .hero-map-shape {
       position: absolute;
-      inset: 0;
+      inset: -50px;
       background:
         radial-gradient(ellipse 80% 60% at 75% 50%, var(--river-100) 0%, transparent 70%),
         radial-gradient(ellipse 40% 50% at 25% 70%, var(--prairie-100) 0%, transparent 60%),
         radial-gradient(ellipse 30% 40% at 60% 30%, var(--spruce-200) 0%, transparent 60%);
-      opacity: 0.6;
+      background-size: 200% 200%;
+      opacity: 0.7;
+      animation: fluidGradient 15s ease-in-out infinite alternate;
     }
     .hero-gradient {
       position: absolute;
       inset: 0;
-      background: linear-gradient(135deg, var(--snow-50) 0%, transparent 60%, var(--snow-50) 100%);
+      background: linear-gradient(135deg, var(--snow-50) 10%, rgba(247, 248, 244, 0.4) 50%, var(--snow-50) 90%);
     }
     .hero-content {
       position: relative;
       z-index: 1;
-      max-width: 600px;
-      padding-top: var(--space-16);
-      padding-bottom: var(--space-16);
+      max-width: 650px;
+      padding-top: var(--space-20);
+      padding-bottom: var(--space-20);
     }
     .hero-heading {
-      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-size: clamp(2.25rem, 6vw, 3.75rem);
       line-height: 1.1;
       letter-spacing: -0.03em;
       margin-bottom: var(--space-6);
@@ -143,7 +145,7 @@ import { getFeaturedComparisons } from '../../core/state/fixtures';
       color: var(--stone-700);
       line-height: var(--leading-relaxed);
       margin-bottom: var(--space-10);
-      max-width: 480px;
+      max-width: 520px;
     }
     .hero-actions {
       display: flex;
@@ -156,11 +158,13 @@ import { getFeaturedComparisons } from '../../core/state/fixtures';
       text-align: center;
       margin-bottom: var(--space-12);
       font-size: var(--text-3xl);
+      font-weight: var(--weight-bold);
+      letter-spacing: -0.01em;
     }
 
     //—— How it works
     .how {
-      padding: var(--space-20) var(--container-padding);
+      padding: var(--space-24) var(--container-padding);
     }
     .steps {
       display: grid;
@@ -169,14 +173,20 @@ import { getFeaturedComparisons } from '../../core/state/fixtures';
     }
     .step {
       text-align: center;
-      padding: var(--space-8) var(--space-6);
+      padding: var(--space-10) var(--space-6);
       background: var(--color-bg-surface);
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius-xl);
       border: 1px solid var(--color-border);
+      transition: all var(--duration-normal) var(--ease-out);
+      &:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-lg);
+        border-color: var(--color-primary-light);
+      }
     }
     .step-number {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: var(--radius-full);
       background: var(--color-primary-light);
       color: var(--color-primary-hover);
@@ -186,11 +196,13 @@ import { getFeaturedComparisons } from '../../core/state/fixtures';
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto var(--space-4);
+      margin: 0 auto var(--space-5);
+      box-shadow: 0 4px 10px rgba(26, 158, 170, 0.15);
     }
     .step h3 {
-      margin-bottom: var(--space-2);
+      margin-bottom: var(--space-3);
       font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
     }
     .step p {
       font-size: var(--text-sm);
@@ -214,29 +226,33 @@ import { getFeaturedComparisons } from '../../core/state/fixtures';
       justify-content: space-between;
       align-items: center;
       padding: var(--space-6);
-      background: var(--color-bg-surface);
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-lg);
       text-decoration: none;
       color: var(--color-text);
-      transition: all var(--duration-fast) var(--ease-out);
+      transition: all var(--duration-normal) var(--ease-out);
       &:hover {
         border-color: var(--color-primary);
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-md);
+        background: var(--white);
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-lg), 0 8px 24px rgba(26, 158, 170, 0.08);
         text-decoration: none;
         .comparison-arrow {
-          transform: translateX(4px);
+          transform: translateX(6px);
         }
       }
     }
     .comparison-label {
-      font-weight: var(--weight-medium);
+      font-weight: var(--weight-semibold);
+      font-size: var(--text-sm);
     }
     .comparison-arrow {
       color: var(--color-primary);
       font-size: var(--text-lg);
-      transition: transform var(--duration-fast) var(--ease-out);
+      transition: transform var(--duration-normal) var(--ease-out);
     }
 
     //—— Trust

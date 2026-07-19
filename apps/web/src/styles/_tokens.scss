@@ -230,18 +230,34 @@ a {
 
 // Premium Utilities
 .glass-card {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   box-shadow: var(--shadow-sm);
   transition: all var(--duration-normal) var(--ease-out);
 
   &:hover {
     background: rgba(255, 255, 255, 0.85);
-    border-color: rgba(255, 255, 255, 0.6);
+    border-color: rgba(255, 255, 255, 0.5);
     box-shadow: var(--shadow-lg);
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+  }
+}
+
+.hover-rise {
+  transition: all var(--duration-normal) var(--ease-out);
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.hover-glow {
+  transition: all var(--duration-normal) var(--ease-out);
+  &:hover {
+    box-shadow: 0 8px 30px var(--color-primary-light);
+    border-color: var(--color-primary);
   }
 }
 
@@ -270,3 +286,10 @@ a {
   from { transform: translateY(24px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+@keyframes fluidGradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+

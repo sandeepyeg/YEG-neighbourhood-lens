@@ -50,19 +50,57 @@ import type { Neighbourhood, NeighbourhoodOverview } from '../../models/neighbou
   `,
   styles: [`
     .compare-page { padding: var(--space-12) var(--container-padding); }
-    .compare-title { margin-bottom: var(--space-2); }
-    .compare-subtitle { color: var(--color-text-secondary); margin-bottom: var(--space-8); }
+    .compare-title { margin-bottom: var(--space-2); font-weight: var(--weight-bold); letter-spacing: -0.02em; }
+    .compare-subtitle { color: var(--color-text-secondary); margin-bottom: var(--space-10); }
     .selectors { display: flex; gap: var(--space-4); margin-bottom: var(--space-12); flex-wrap: wrap; }
-    .selector { flex: 1; min-width: 200px; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-body); font-size: var(--text-sm); background: var(--color-bg-surface); cursor: pointer; }
-    .compare-section { margin-bottom: var(--space-12); }
-    .compare-section h2 { font-size: var(--text-2xl); margin-bottom: var(--space-6); }
-    .compare-grid { display: grid; gap: var(--space-4); }
-    .compare-col { background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-6); }
-    .col-name { font-size: var(--text-lg); margin-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); padding-bottom: var(--space-3); }
+    .selector {
+      flex: 1;
+      min-width: 220px;
+      padding: var(--space-3) var(--space-5);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      font-family: var(--font-body);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--color-text);
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      outline: none;
+      transition: all var(--duration-normal) var(--ease-out);
+      &:hover {
+        border-color: var(--color-primary-light);
+        box-shadow: var(--shadow-md);
+      }
+      &:focus {
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 3px var(--color-primary-light);
+      }
+    }
+    .compare-section { margin-bottom: var(--space-16); }
+    .compare-section h2 { font-size: var(--text-2xl); font-weight: var(--weight-bold); margin-bottom: var(--space-6); letter-spacing: -0.01em; }
+    .compare-grid { display: grid; gap: var(--space-6); }
+    .compare-col {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(233, 236, 231, 0.8);
+      border-top: 4px solid var(--color-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6) var(--space-8);
+      box-shadow: var(--shadow-sm);
+      transition: all var(--duration-normal) var(--ease-out);
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+        background: var(--white);
+      }
+    }
+    .col-name { font-size: var(--text-xl); font-weight: var(--weight-bold); margin-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); padding-bottom: var(--space-3); color: var(--ink-950); }
     .col-metrics { display: flex; flex-direction: column; gap: var(--space-4); }
     .col-metric { display: flex; flex-direction: column; gap: var(--space-1); }
-    .col-label { font-size: var(--text-xs); color: var(--color-text-secondary); }
-    .col-value { font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-semibold); }
+    .col-label { font-size: var(--text-xs); color: var(--color-text-secondary); font-weight: var(--weight-semibold); }
+    .col-value { font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-text); }
   `]
 })
 export class ComparePageComponent implements OnInit {

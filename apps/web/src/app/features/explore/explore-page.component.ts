@@ -143,28 +143,32 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
       box-shadow: -4px 0 24px rgba(8, 21, 28, 0.03);
     }
     .search-section {
-      padding: var(--space-4);
+      padding: var(--space-5) var(--space-4);
       border-bottom: 1px solid var(--color-border);
+      background: rgba(255, 255, 255, 0.4);
+      backdrop-filter: blur(8px);
     }
     .search-input {
       width: 100%;
-      padding: var(--space-3) var(--space-4);
+      padding: var(--space-3) var(--space-5);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-full);
       font-family: var(--font-body);
       font-size: var(--text-sm);
-      background: var(--color-bg);
+      background: rgba(255, 255, 255, 0.8);
+      box-shadow: inset 0 2px 4px rgba(8, 21, 28, 0.02);
       box-sizing: border-box;
-      transition: all var(--duration-fast) var(--ease-out);
+      transition: all var(--duration-normal) var(--ease-out);
       &:focus {
         border-color: var(--color-primary);
         background: var(--color-bg-surface);
+        box-shadow: 0 0 0 3px var(--color-primary-light), inset 0 2px 4px rgba(8, 21, 28, 0.02);
       }
     }
     .results-list {
       flex: 1;
       overflow-y: auto;
-      padding: var(--space-3);
+      padding: var(--space-4) var(--space-3);
       display: flex;
       flex-direction: column;
       gap: var(--space-2);
@@ -172,25 +176,36 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
     .result-card {
       width: 100%;
       text-align: left;
-      padding: var(--space-3) var(--space-4);
-      background: var(--color-bg-surface);
-      border: 1px solid var(--color-border);
+      padding: var(--space-4) var(--space-4);
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(233, 236, 231, 0.6);
       border-radius: var(--radius-md);
       cursor: pointer;
       font-family: var(--font-body);
-      transition: all var(--duration-fast) var(--ease-out);
+      transition: all var(--duration-normal) var(--ease-out);
       &:hover {
-        border-color: var(--color-border-hover);
-        transform: translateY(-1px);
-        box-shadow: var(--shadow-sm);
+        border-color: var(--color-primary-light);
+        background: var(--color-bg-surface);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+        .result-badge {
+          background: var(--color-primary-light);
+          color: var(--color-primary-hover);
+        }
       }
       &.selected {
         background: var(--color-primary-light);
         border-color: var(--color-primary);
-        box-shadow: 0 4px 12px rgba(26, 158, 170, 0.08);
-        .result-badge {
-          background: var(--white);
+        box-shadow: var(--shadow-md), 0 4px 20px rgba(26, 158, 170, 0.1);
+        transform: translateY(-2px);
+        .result-name {
           color: var(--color-primary-hover);
+          font-weight: var(--weight-bold);
+        }
+        .result-badge {
+          background: var(--color-primary);
+          color: var(--white);
+          box-shadow: var(--shadow-sm);
         }
       }
     }
@@ -203,15 +218,16 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
       font-weight: var(--weight-medium);
       font-size: var(--text-sm);
       color: var(--color-text);
+      transition: color var(--duration-fast) var(--ease-out);
     }
     .result-badge {
       font-size: var(--text-xs);
-      color: var(--color-text-secondary);
+      color: var(--stone-700);
       background: var(--stone-100);
-      padding: var(--space-1) var(--space-2);
+      padding: var(--space-1) var(--space-3);
       border-radius: var(--radius-full);
       font-weight: var(--weight-medium);
-      transition: all var(--duration-fast) var(--ease-out);
+      transition: all var(--duration-normal) var(--ease-out);
     }
     .no-results {
       text-align: center;
@@ -228,14 +244,17 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
     .preview-section {
       border-top: 1px solid var(--color-border);
       padding: var(--space-6);
-      background: var(--color-bg-surface);
-      box-shadow: 0 -4px 20px rgba(8, 21, 28, 0.03);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 -8px 30px rgba(8, 21, 28, 0.05);
     }
     .preview-name {
-      font-size: var(--text-xl);
+      font-size: var(--text-2xl);
       margin-bottom: var(--space-4);
       font-family: var(--font-heading);
       font-weight: var(--weight-bold);
+      letter-spacing: -0.02em;
     }
     .preview-metrics {
       display: grid;
@@ -247,20 +266,27 @@ import type { Neighbourhood } from '../../models/neighbourhood.model';
       display: flex;
       flex-direction: column;
       gap: var(--space-1);
-      background: var(--snow-50);
-      padding: var(--space-3);
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(4px);
+      padding: var(--space-3) var(--space-4);
       border-radius: var(--radius-md);
       border: 1px solid var(--color-border);
+      transition: all var(--duration-normal) var(--ease-out);
+      &:hover {
+        background: var(--white);
+        border-color: var(--color-primary-light);
+        box-shadow: var(--shadow-sm);
+      }
     }
     .preview-label {
       font-size: var(--text-xs);
       color: var(--color-text-secondary);
-      font-weight: var(--weight-medium);
+      font-weight: var(--weight-semibold);
     }
     .preview-value {
       font-family: var(--font-mono);
       font-size: var(--text-sm);
-      font-weight: var(--weight-semibold);
+      font-weight: var(--weight-bold);
       color: var(--color-text);
     }
     .preview-loading {
