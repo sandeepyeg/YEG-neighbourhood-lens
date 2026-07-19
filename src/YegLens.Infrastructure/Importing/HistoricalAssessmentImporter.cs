@@ -42,14 +42,14 @@ public class HistoricalAssessmentImporter : BaseImporter
         var fetched = 0;
         var rejected = 0;
 
-        var env = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
-        var isDev = env.Equals("Development", StringComparison.OrdinalIgnoreCase);
+        var limitEnv = Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS");
+        var limitImports = limitEnv != null && limitEnv.Equals("true", StringComparison.OrdinalIgnoreCase);
         var pageCount = 0;
 
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 10000, cancellationToken))
         {
             pageCount++;
-            if (isDev && pageCount > 5) break;
+            if (limitImports && pageCount > 5) break;
 
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
             fetched += records.Count;

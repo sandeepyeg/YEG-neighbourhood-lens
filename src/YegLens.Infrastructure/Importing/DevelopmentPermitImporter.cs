@@ -40,14 +40,14 @@ public class DevelopmentPermitImporter : BaseImporter
             .Where(n => n.IsResidential)
             .ToDictionaryAsync(n => n.CityNeighbourhoodId, n => n.Id, cancellationToken);
 
-        var env = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
-        var isDev = env.Equals("Development", StringComparison.OrdinalIgnoreCase);
+        var limitEnv = Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS");
+        var limitImports = limitEnv != null && limitEnv.Equals("true", StringComparison.OrdinalIgnoreCase);
         var pageCount = 0;
 
         await foreach (var page in Socrata.GetRowsAsync(metadata.Id, 5000, cancellationToken))
         {
             pageCount++;
-            if (isDev && pageCount > 10) break;
+            if (limitImports && pageCount > 10) break;
 
             var records = JsonSerializer.Deserialize<List<JsonElement>>(page) ?? new();
             fetched += records.Count;

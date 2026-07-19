@@ -31,12 +31,39 @@ var rabbit = builder
 
 // PostGIS connection string (manually constructed because PostGIS isn't
 // a first-class Aspire resource and can't use .WithReference() sugar)
+// Load .env file from root
+var envPath = Path.Combine(builder.AppHostDirectory, "..", "..", ".env");
+var envVars = new Dictionary<string, string>();
+if (File.Exists(envPath))
+{
+    foreach (var line in File.ReadAllLines(envPath))
+    {
+        var trimmed = line.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed) || trimmed.StartsWith("#")) continue;
+        var idx = trimmed.IndexOf('=');
+        if (idx <= 0) continue;
+        var key = trimmed.Substring(0, idx).Trim();
+        var val = trimmed.Substring(idx + 1).Trim();
+        if (val.StartsWith("\"") && val.EndsWith("\"")) val = val.Substring(1, val.Length - 2);
+        else if (val.StartsWith("'") && val.EndsWith("'")) val = val.Substring(1, val.Length - 2);
+        envVars[key] = val;
+    }
+}
+
+var geminiKey = envVars.GetValueOrDefault("GEMINI_API_KEY") ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? "";
+var enableSummaries = envVars.GetValueOrDefault("ENABLE_AI_SUMMARIES") ?? Environment.GetEnvironmentVariable("ENABLE_AI_SUMMARIES") ?? "false";
+var useFixtureData = envVars.GetValueOrDefault("USE_FIXTURE_DATA") ?? Environment.GetEnvironmentVariable("USE_FIXTURE_DATA") ?? "false";
+var limitDevImports = envVars.GetValueOrDefault("LIMIT_DEV_IMPORTS") ?? Environment.GetEnvironmentVariable("LIMIT_DEV_IMPORTS") ?? "false";
+
 const string pgConnectionString =
     "Host=localhost;Database=yeglens;Username=yeglens;Password=yeglens_dev";
 
 var api = builder
     .AddProject<Projects.YegLens_Api>("api")
     .WithEnvironment("ConnectionStrings__YegLens", pgConnectionString)
+    .WithEnvironment("Gemini__ApiKey", geminiKey)
+    .WithEnvironment("FeatureFlags__EnableAiSummaries", enableSummaries)
+    .WithEnvironment("FeatureFlags__UseFixtureData", useFixtureData)
     .WithReference(redis)
     .WithReference(rabbit)
     .WaitFor(postgres)
@@ -47,6 +74,8 @@ var api = builder
 builder
     .AddProject<Projects.YegLens_Worker>("worker")
     .WithEnvironment("ConnectionStrings__YegLens", pgConnectionString)
+    .WithEnvironment("FeatureFlags__UseFixtureData", useFixtureData)
+    .WithEnvironment("LIMIT_DEV_IMPORTS", limitDevImports)
     .WithReference(redis)
     .WithReference(rabbit)
     .WaitFor(postgres)
