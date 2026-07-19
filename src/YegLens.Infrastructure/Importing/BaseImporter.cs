@@ -43,7 +43,7 @@ public abstract class BaseImporter
             batch.SetProgress(fetched, inserted, updated, rejected, null);
             batch.Complete();
             dataSource.MarkImportSucceeded(inserted + updated, metadata.RowsUpdatedAt > 0
-                ? DateTimeOffset.FromUnixTimeMilliseconds(metadata.RowsUpdatedAt).UtcDateTime
+                ? DateTimeOffset.FromUnixTimeSeconds(metadata.RowsUpdatedAt).UtcDateTime
                 : null, schemaFingerprint);
 
             await MessageBus.PublishAsync(
