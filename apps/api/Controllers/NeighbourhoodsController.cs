@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using YegLens.Application.Interfaces;
 using YegLens.Contracts;
 using YegLens.Contracts.Neighbourhoods;
 using YegLens.Domain.Entities;
@@ -12,33 +13,47 @@ namespace YegLens.Api.Controllers;
 public class NeighbourhoodsController : ControllerBase
 {
     private readonly YegLensDbContext _db;
+    private readonly ICacheAsideService _cache;
 
-    public NeighbourhoodsController(YegLensDbContext db)
+    public NeighbourhoodsController(YegLensDbContext db, ICacheAsideService cache)
     {
         _db = db;
+        _cache = cache;
     }
+
+    private void SetCacheHeader(bool fromCache) =>
+        HttpContext.Response.Headers["X-YegLens-Cache"] = fromCache ? "HIT" : "MISS";
 
     [HttpGet]
     public async Task<IActionResult> List()
     {
-        var neighbourhoods = await _db.Neighbourhoods
-            .Where(n => n.IsResidential)
-            .OrderBy(n => n.Name)
-            .Select(n => new NeighbourhoodListItem(
-                n.Id.ToString(),
-                n.CityNeighbourhoodId,
-                n.Slug,
-                n.Name,
-                n.Ward ?? "",
-                n.NeighbourhoodType ?? "Residential",
-                n.IsResidential,
-                n.CentroidLat,
-                n.CentroidLng))
-            .ToListAsync();
+        var (result, fromCache) = await _cache.GetOrCreateWithStatusAsync(
+            CacheKeys.NeighbourhoodList(),
+            async ct =>
+            {
+                var neighbourhoods = await _db.Neighbourhoods
+                    .Where(n => n.IsResidential)
+                    .OrderBy(n => n.Name)
+                    .Select(n => new NeighbourhoodListItem(
+                        n.Id.ToString(),
+                        n.CityNeighbourhoodId,
+                        n.Slug,
+                        n.Name,
+                        n.Ward ?? "",
+                        n.NeighbourhoodType ?? "Residential",
+                        n.IsResidential,
+                        n.CentroidLat,
+                        n.CentroidLng))
+                    .ToListAsync(ct);
 
-        return Ok(new ApiResponse<List<NeighbourhoodListItem>>(
-            neighbourhoods,
-            BuildMetadata()));
+                return new ApiResponse<List<NeighbourhoodListItem>>(
+                    neighbourhoods,
+                    BuildMetadata());
+            },
+            TimeSpan.FromHours(6));
+
+        SetCacheHeader(fromCache);
+        return Ok(result);
     }
 
     [HttpGet("search")]
@@ -47,55 +62,78 @@ public class NeighbourhoodsController : ControllerBase
         if (string.IsNullOrWhiteSpace(q))
             return Ok(new SearchResult(new List<NeighbourhoodListItem>()));
 
-        var results = await _db.Neighbourhoods
-            .Where(n => n.IsResidential &&
-                (EF.Functions.ILike(n.Name, $"{q}%") || EF.Functions.ILike(n.Name, $"%{q}%")))
-            .OrderBy(n => n.Name)
-            .Take(10)
-            .Select(n => new NeighbourhoodListItem(
-                n.Id.ToString(),
-                n.CityNeighbourhoodId,
-                n.Slug,
-                n.Name,
-                n.Ward ?? "",
-                n.NeighbourhoodType ?? "Residential",
-                n.IsResidential,
-                n.CentroidLat,
-                n.CentroidLng))
-            .ToListAsync();
+        var (result, fromCache) = await _cache.GetOrCreateWithStatusAsync(
+            CacheKeys.NeighbourhoodSearch(q),
+            async ct =>
+            {
+                var results = await _db.Neighbourhoods
+                    .Where(n => n.IsResidential &&
+                        (EF.Functions.ILike(n.Name, $"{q}%") || EF.Functions.ILike(n.Name, $"%{q}%")))
+                    .OrderBy(n => n.Name)
+                    .Take(10)
+                    .Select(n => new NeighbourhoodListItem(
+                        n.Id.ToString(),
+                        n.CityNeighbourhoodId,
+                        n.Slug,
+                        n.Name,
+                        n.Ward ?? "",
+                        n.NeighbourhoodType ?? "Residential",
+                        n.IsResidential,
+                        n.CentroidLat,
+                        n.CentroidLng))
+                    .ToListAsync(ct);
 
-        return Ok(new ApiResponse<SearchResult>(
-            new SearchResult(results),
-            BuildMetadata()));
+                return new ApiResponse<SearchResult>(
+                    new SearchResult(results),
+                    BuildMetadata());
+            },
+            TimeSpan.FromMinutes(30));
+
+        SetCacheHeader(fromCache);
+        return Ok(result);
     }
 
     [HttpGet("{slug}")]
     public async Task<IActionResult> Detail(string slug)
     {
-        var neighbourhood = await _db.Neighbourhoods
-            .FirstOrDefaultAsync(n => n.Slug == slug);
+        var (result, fromCache) = await _cache.GetOrCreateWithStatusAsync(
+            CacheKeys.NeighbourhoodDetail(slug),
+            ct => BuildDetailResponseAsync(slug, ct),
+            TimeSpan.FromHours(4));
 
-        if (neighbourhood == null)
+        if (result == null)
             return NotFound();
 
+        SetCacheHeader(fromCache);
+        return Ok(result);
+    }
+
+    private async Task<ApiResponse<NeighbourhoodDetail>?> BuildDetailResponseAsync(string slug, CancellationToken ct)
+    {
+        var neighbourhood = await _db.Neighbourhoods
+            .FirstOrDefaultAsync(n => n.Slug == slug, ct);
+
+        if (neighbourhood == null)
+            return null;
+
         var metrics = await _db.NeighbourhoodCurrentMetrics
-            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id);
+            .FirstOrDefaultAsync(m => m.NeighbourhoodId == neighbourhood.Id, ct);
 
         var percentiles = await _db.NeighbourhoodPercentiles
-            .FirstOrDefaultAsync(p => p.NeighbourhoodId == neighbourhood.Id);
+            .FirstOrDefaultAsync(p => p.NeighbourhoodId == neighbourhood.Id, ct);
 
         var assessments = await _db.PropertyAssessmentAggregates
             .Where(a => a.NeighbourhoodId == neighbourhood.Id)
             .OrderBy(a => a.AssessmentYear)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var summary = await _db.NeighbourhoodSummaries
             .OrderByDescending(s => s.MetricsVersion)
-            .FirstOrDefaultAsync(s => s.NeighbourhoodId == neighbourhood.Id);
+            .FirstOrDefaultAsync(s => s.NeighbourhoodId == neighbourhood.Id, ct);
 
         var allServiceRequestRows = await _db.ServiceRequestAggregates
             .AsNoTracking()
-            .ToListAsync();
+            .ToListAsync(ct);
         var cityAverageByCategory = allServiceRequestRows
             .GroupBy(sr => NormalizeServiceCategory(sr.ServiceCategory))
             .ToDictionary(
@@ -156,7 +194,7 @@ public class NeighbourhoodsController : ControllerBase
             Winter: MapWinter(metrics),
             Pets: MapPets(metrics));
 
-        return Ok(new ApiResponse<NeighbourhoodDetail>(detail, await BuildMetadataFromDb()));
+        return new ApiResponse<NeighbourhoodDetail>(detail, await BuildMetadataFromDb());
     }
 
     [HttpGet("{slug}/overview")]

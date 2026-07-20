@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NetTopologySuite.Features;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.IO;
+using YegLens.Application.Interfaces;
 using YegLens.Domain.Entities;
 using YegLens.Infrastructure.Persistence;
 
@@ -13,41 +14,55 @@ namespace YegLens.Api.Controllers;
 public class MapController : ControllerBase
 {
     private readonly YegLensDbContext _db;
+    private readonly ICacheAsideService _cache;
     private static readonly GeoJsonWriter GeoWriter = new();
 
-    public MapController(YegLensDbContext db)
+    public MapController(YegLensDbContext db, ICacheAsideService cache)
     {
         _db = db;
+        _cache = cache;
     }
+
+    private void SetCacheHeader(bool fromCache) =>
+        HttpContext.Response.Headers["X-YegLens-Cache"] = fromCache ? "HIT" : "MISS";
 
     [HttpGet("neighbourhoods")]
     public async Task<IActionResult> Neighbourhoods()
     {
-        var neighbourhoods = await _db.Neighbourhoods
-            .Where(n => n.IsResidential && n.Geometry != null)
-            .Select(n => new
+        var (json, fromCache) = await _cache.GetOrCreateWithStatusAsync(
+            CacheKeys.MapNeighbourhoods(),
+            async ct =>
             {
-                id = n.Id.ToString(),
-                slug = n.Slug,
-                name = n.Name,
-                ward = n.Ward,
-                centroidLat = n.CentroidLat,
-                centroidLng = n.CentroidLng,
-                geometry = n.Geometry
-            })
-            .ToListAsync();
+                var neighbourhoods = await _db.Neighbourhoods
+                    .Where(n => n.IsResidential && n.Geometry != null)
+                    .Select(n => new
+                    {
+                        id = n.Id.ToString(),
+                        slug = n.Slug,
+                        name = n.Name,
+                        ward = n.Ward,
+                        centroidLat = n.CentroidLat,
+                        centroidLng = n.CentroidLng,
+                        geometry = n.Geometry
+                    })
+                    .ToListAsync(ct);
 
-        var features = neighbourhoods.Select(n =>
-        {
-            var feature = new Feature(n.geometry, new AttributesTable
-            {
-                { "id", n.id }, { "slug", n.slug }, { "name", n.name },
-                { "ward", n.ward }, { "centroidLat", n.centroidLat }, { "centroidLng", n.centroidLng }
-            });
-            return feature;
-        }).ToList();
+                var features = neighbourhoods.Select(n =>
+                {
+                    var feature = new Feature(n.geometry, new AttributesTable
+                    {
+                        { "id", n.id }, { "slug", n.slug }, { "name", n.name },
+                        { "ward", n.ward }, { "centroidLat", n.centroidLat }, { "centroidLng", n.centroidLng }
+                    });
+                    return feature;
+                }).ToList();
 
-        return GeoJsonResult(features);
+                return SerializeFeatureCollection(features);
+            },
+            TimeSpan.FromHours(24));
+
+        SetCacheHeader(fromCache);
+        return new ContentResult { Content = json, ContentType = "application/geo+json" };
     }
 
     [HttpGet("recreation")]
@@ -230,9 +245,14 @@ public class MapController : ControllerBase
 
     private static IActionResult GeoJsonResult(List<Feature> features)
     {
+        return new ContentResult { Content = SerializeFeatureCollection(features), ContentType = "application/geo+json" };
+    }
+
+    private static string SerializeFeatureCollection(List<Feature> features)
+    {
         var fc = new FeatureCollection();
         foreach (var f in features) fc.Add(f);
-        return new ContentResult { Content = GeoWriter.Write(fc), ContentType = "application/geo+json" };
+        return GeoWriter.Write(fc);
     }
 
     private static AttributesTable PointFeature(string id, string name, string type)

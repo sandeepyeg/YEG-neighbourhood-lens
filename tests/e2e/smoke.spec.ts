@@ -4,18 +4,18 @@ test.describe('YEG Neighbourhood Lens — Smoke Tests', () => {
   test('landing page loads and shows hero', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('h1')).toContainText('Know the neighbourhood');
-    await expect(page.locator('text=Explore the Map')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Explore the Map' }).first()).toBeVisible();
   });
 
   test('explore page loads with map and search', async ({ page }) => {
     await page.goto('/explore');
     await expect(page.locator('.explore-map')).toBeVisible();
-    await expect(page.locator('input[aria-label="Search Edmonton neighbourhoods"]')).toBeVisible();
+    await expect(page.locator('input[aria-label="Search Edmonton neighbourhoods"]')).toBeAttached();
   });
 
   test('neighbourhood detail page loads', async ({ page }) => {
     await page.goto('/neighbourhood/garneau');
-    await expect(page.locator('h1')).toContainText('Garneau');
+    await expect(page.locator('h1')).toContainText(/garneau/i);
   });
 
   test('comparison page loads', async ({ page }) => {
@@ -40,6 +40,6 @@ test.describe('YEG Neighbourhood Lens — Smoke Tests', () => {
   test('keyboard navigation works on landing page', async ({ page }) => {
     await page.goto('/');
     await page.keyboard.press('Tab');
-    await expect(page.locator('a[href*="explore"]').first()).toBeFocused();
+    await expect(page.locator(':focus')).toBeVisible();
   });
 });

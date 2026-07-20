@@ -10,6 +10,7 @@ public class ImportWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly NpgsqlDataSource _dataSource;
+    private readonly IImportOrchestrator _orchestrator;
     private readonly ILogger<ImportWorker> _logger;
 
     private static readonly Dictionary<string, TimeSpan> DefaultSchedules = new()
@@ -82,10 +83,12 @@ public class ImportWorker : BackgroundService
     public ImportWorker(
         IServiceScopeFactory scopeFactory,
         NpgsqlDataSource dataSource,
+        IImportOrchestrator orchestrator,
         ILogger<ImportWorker> logger)
     {
         _scopeFactory = scopeFactory;
         _dataSource = dataSource;
+        _orchestrator = orchestrator;
         _logger = logger;
     }
 
@@ -187,13 +190,13 @@ public class ImportWorker : BackgroundService
         var neighbourhoodSource = initialSources.FirstOrDefault(s => s.Key == "neighbourhoods");
         if (neighbourhoodSource != null)
         {
-            initialImportSucceeded |= await RunImportAsync(scope, db, neighbourhoodSource, ct);
+            initialImportSucceeded |= await _orchestrator.RunImportAsync(neighbourhoodSource.Key, ct);
             await aggregation.RebuildAllAsync(generateSummaries: false, cancellationToken: ct);
         }
 
         foreach (var source in initialSources.Where(s => s.Key != "neighbourhoods"))
         {
-            initialImportSucceeded |= await RunImportAsync(scope, db, source, ct);
+            initialImportSucceeded |= await _orchestrator.RunImportAsync(source.Key, ct);
         }
 
         if (initialImportSucceeded)
@@ -204,7 +207,7 @@ public class ImportWorker : BackgroundService
 
         foreach (var source in remainingSources)
         {
-            remainingImportSucceeded |= await RunImportAsync(scope, db, source, ct);
+            remainingImportSucceeded |= await _orchestrator.RunImportAsync(source.Key, ct);
         }
 
         if (remainingImportSucceeded)
@@ -259,7 +262,7 @@ public class ImportWorker : BackgroundService
             if (!IsDueForImport(source, now))
                 continue;
 
-            anyImportSucceeded |= await RunImportAsync(scope, db, source, ct);
+            anyImportSucceeded |= await _orchestrator.RunImportAsync(source.Key, ct);
         }
 
         if (anyImportSucceeded)

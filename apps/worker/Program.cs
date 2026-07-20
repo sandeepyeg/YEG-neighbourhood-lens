@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
 using Serilog;
+using StackExchange.Redis;
 using YegLens.Application.Interfaces;
 using YegLens.Infrastructure.Caching;
 using YegLens.Infrastructure.Data;
@@ -39,11 +40,24 @@ try
             sp.GetRequiredService<NpgsqlDataSource>(),
             npgsql => npgsql.UseNetTopologySuite()));
 
+    builder.Services.AddDbContextFactory<YegLensDbContext>((sp, options) =>
+        options.UseNpgsql(
+            sp.GetRequiredService<NpgsqlDataSource>(),
+            npgsql => npgsql.UseNetTopologySuite()),
+        lifetime: ServiceLifetime.Singleton);
+
     // Redis
     var redisConn = builder.Configuration.GetConnectionString("redis")
         ?? builder.Configuration.GetValue<string>("Redis:ConnectionString")
         ?? "localhost:6379";
-    builder.Services.AddSingleton<ICacheService>(_ => new RedisCacheService(redisConn));
+    var redisConfig = ConfigurationOptions.Parse(redisConn);
+    redisConfig.AbortOnConnectFail = false;
+    redisConfig.ConnectTimeout = 5000;
+    redisConfig.ClientName = "yeglens-worker";
+    var redis = ConnectionMultiplexer.Connect(redisConfig);
+    builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
+    builder.Services.AddSingleton<ICacheService, RedisCacheService>();
+    builder.Services.AddSingleton<ICacheInvalidationPolicy, CacheInvalidationPolicy>();
 
     // RabbitMQ
     var rabbitHost = builder.Configuration.GetConnectionString("rabbitmq")
@@ -51,7 +65,13 @@ try
         ?? "localhost";
     var rabbitUser = builder.Configuration.GetValue<string>("RabbitMQ:Username") ?? "";
     var rabbitPass = builder.Configuration.GetValue<string>("RabbitMQ:Password") ?? "";
-    builder.Services.AddSingleton<IMessageBus>(_ => new RabbitMqMessageBus(rabbitHost, rabbitUser, rabbitPass));
+    builder.Services.AddSingleton<IMessageBus>(sp =>
+    {
+        var logger = sp.GetRequiredService<ILogger<RabbitMqMessageBus>>();
+        var bus = new RabbitMqMessageBus(rabbitHost, rabbitUser, rabbitPass, logger);
+        bus.DeclareTopologyAsync().GetAwaiter().GetResult();
+        return bus;
+    });
 
     // Socrata
     builder.Services.AddHttpClient<ISocrataClient, SocrataClient>();
@@ -108,7 +128,10 @@ try
     builder.Services.AddTransient<AggregationService>();
 
     // Worker
+    builder.Services.AddSingleton<IImportOrchestrator, ImportOrchestrator>();
     builder.Services.AddHostedService<ImportWorker>();
+    builder.Services.AddHostedService<ImportCommandConsumer>();
+    builder.Services.AddHostedService<CacheInvalidationConsumer>();
 
     var host = builder.Build();
 

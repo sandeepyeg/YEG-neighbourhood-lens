@@ -1,8 +1,12 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Serilog;
+using StackExchange.Redis;
+using YegLens.Api;
+using YegLens.Api.HealthChecks;
 using YegLens.Api.Middleware;
 using YegLens.Application.Interfaces;
 using YegLens.Infrastructure.Caching;
@@ -43,10 +47,25 @@ else
 }
 
 // —— Redis
-var redisConnection = builder.Configuration.GetConnectionString("redis")
-    ?? builder.Configuration.GetValue<string>("Redis:ConnectionString")
-    ?? "localhost:6379";
-builder.Services.AddSingleton<ICacheService>(_ => new RedisCacheService(redisConnection));
+var useInMemory = builder.Configuration.GetValue<bool>("UseInMemoryDatabase");
+if (!useInMemory)
+{
+    var redisConnection = builder.Configuration.GetConnectionString("redis")
+        ?? builder.Configuration.GetValue<string>("Redis:ConnectionString")
+        ?? "localhost:6379";
+    var redisConfig = ConfigurationOptions.Parse(redisConnection);
+    redisConfig.AbortOnConnectFail = false;
+    redisConfig.ConnectTimeout = 5000;
+    redisConfig.ClientName = "yeglens-api";
+    builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConfig));
+    builder.Services.AddSingleton<ICacheService, RedisCacheService>();
+}
+else
+{
+    builder.Services.AddSingleton<ICacheService>(new FakeCacheService());
+}
+
+builder.Services.AddSingleton<ICacheAsideService, CacheAsideService>();
 
 // —— RabbitMQ
 var rabbitHost = builder.Configuration.GetConnectionString("rabbitmq")
@@ -54,7 +73,20 @@ var rabbitHost = builder.Configuration.GetConnectionString("rabbitmq")
     ?? "localhost";
 var rabbitUser = builder.Configuration.GetValue<string>("RabbitMQ:Username") ?? "";
 var rabbitPass = builder.Configuration.GetValue<string>("RabbitMQ:Password") ?? "";
-builder.Services.AddSingleton<IMessageBus>(_ => new RabbitMqMessageBus(rabbitHost, rabbitUser, rabbitPass));
+if (!useInMemory)
+{
+    builder.Services.AddSingleton<IMessageBus>(sp =>
+    {
+        var logger = sp.GetRequiredService<ILogger<RabbitMqMessageBus>>();
+        var bus = new RabbitMqMessageBus(rabbitHost, rabbitUser, rabbitPass, logger);
+        bus.DeclareTopologyAsync().GetAwaiter().GetResult();
+        return bus;
+    });
+}
+else
+{
+    builder.Services.AddSingleton<IMessageBus>(new FakeMessageBus());
+}
 
 // —— Socrata
 builder.Services.AddHttpClient<ISocrataClient, SocrataClient>();
@@ -114,7 +146,13 @@ var yegLensConnectionString = builder.Configuration.GetConnectionString("YegLens
 if (!builder.Configuration.GetValue<bool>("UseInMemoryDatabase") &&
     !string.IsNullOrWhiteSpace(yegLensConnectionString))
 {
-    healthChecks.AddNpgSql(yegLensConnectionString);
+    healthChecks.AddNpgSql(yegLensConnectionString, tags: new[] { "ready" });
+}
+
+if (!useInMemory)
+{
+    healthChecks.AddCheck<RedisHealthCheck>("redis", tags: new[] { "ready" });
+    healthChecks.AddCheck<RabbitMqHealthCheck>("rabbitmq", tags: new[] { "ready" });
 }
 
 var app = builder.Build();
@@ -170,8 +208,14 @@ app.UseSerilogRequestLogging();
 app.UseCors();
 app.UseRateLimiter();
 app.MapControllers();
-app.MapHealthChecks("/health/live");
-app.MapHealthChecks("/health/ready");
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
 
 await app.RunAsync();
 

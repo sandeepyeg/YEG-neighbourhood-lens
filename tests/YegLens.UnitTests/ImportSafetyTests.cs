@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging.Abstractions;
-using YegLens.Application.Interfaces;
 using YegLens.Domain.Entities;
 using YegLens.Infrastructure.Importing;
+using YegLens.Application.Interfaces;
 
 namespace YegLens.UnitTests;
 
@@ -40,7 +40,7 @@ public class BaseImporterSafetyTests
     {
         var source = DataSource.Create("required_source", "Required Source", "test-dataset", "Test");
         source.MarkImportSucceeded(10, DateTime.UtcNow.AddDays(-1), "schema-v1");
-        var importer = new EmptyRequiredImporter(new FakeSocrataClient(), new NoopMessageBus());
+        var importer = new EmptyRequiredImporter(new FakeSocrataClient());
 
         var result = await importer.ImportAsync(source, CancellationToken.None);
 
@@ -51,10 +51,23 @@ public class BaseImporterSafetyTests
         Assert.Contains("returned no source rows", source.FailureMessage);
     }
 
+    [Fact]
+    public async Task ImportAsync_NoRowsUnusable_FailsAndMarksError()
+    {
+        var source = DataSource.Create("required_source", "Required Source", "test-dataset", "Test");
+        var importer = new EmptyRequiredImporter(new FakeSocrataClient());
+
+        var result = await importer.ImportAsync(source, CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(DataSourceStatus.Error, source.Status);
+        Assert.Null(source.LastSuccessfulImportUtc);
+    }
+
     private sealed class EmptyRequiredImporter : BaseImporter
     {
-        public EmptyRequiredImporter(ISocrataClient socrata, IMessageBus messageBus)
-            : base(socrata, NullLogger.Instance, messageBus)
+        public EmptyRequiredImporter(ISocrataClient socrata)
+            : base(socrata, NullLogger.Instance, new NoopMessageBus())
         {
         }
 
@@ -100,7 +113,15 @@ public class BaseImporterSafetyTests
 
     private sealed class NoopMessageBus : IMessageBus
     {
+        public bool IsConnected => true;
+
         public Task PublishAsync<T>(T message, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+
+        public Task SubscribeAsync(
+            string queueName,
+            IReadOnlyCollection<string> routingKeys,
+            Func<MessageContext, CancellationToken, Task> handler,
+            CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }

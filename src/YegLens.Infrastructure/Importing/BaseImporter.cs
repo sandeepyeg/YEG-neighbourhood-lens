@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using YegLens.Application.Interfaces;
 using YegLens.Domain.Entities;
-using YegLens.Domain.Events;
 using YegLens.Infrastructure.Socrata;
 
 namespace YegLens.Infrastructure.Importing;
@@ -10,13 +9,11 @@ public abstract class BaseImporter
 {
     protected readonly ISocrataClient Socrata;
     protected readonly ILogger Logger;
-    protected readonly IMessageBus MessageBus;
 
-    protected BaseImporter(ISocrataClient socrata, ILogger logger, IMessageBus messageBus)
+    protected BaseImporter(ISocrataClient socrata, ILogger logger, IMessageBus _)
     {
         Socrata = socrata;
         Logger = logger;
-        MessageBus = messageBus;
     }
 
     public abstract string DatasetKey { get; }
@@ -60,10 +57,6 @@ public abstract class BaseImporter
             batch.Complete();
             dataSource.MarkImportSucceeded(inserted + updated, sourceModified?.UtcDateTime, schemaFingerprint);
 
-            await MessageBus.PublishAsync(
-                new DatasetImportCompleted(dataSource.Id, inserted + updated),
-                cancellationToken);
-
             Logger.LogInformation("Import complete for {Key}: {Inserted} inserted, {Updated} updated, {Rejected} rejected",
                 DatasetKey, inserted, updated, rejected);
 
@@ -74,10 +67,6 @@ public abstract class BaseImporter
             Logger.LogError(ex, "Import failed for {Key}", DatasetKey);
             batch.Fail(ex.Message);
             dataSource.MarkImportFailed(ex.Message);
-
-            await MessageBus.PublishAsync(
-                new DatasetImportFailed(dataSource.Id, ex.Message),
-                cancellationToken);
 
             return ImportResult.Failure(ex.Message);
         }
