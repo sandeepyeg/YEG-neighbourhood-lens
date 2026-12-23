@@ -96,7 +96,7 @@ yeg-neighbourhood-lens/
   ├── tests/
   │   ├── YegLens.UnitTests/      # Logic, scoring, & parsing tests
   │   ├── YegLens.IntegrationTests/ # Endpoint contract & EF Core integration tests
-  │   ├── YegLens.ArchitectureTests/# ArchUnit architecture enforcement tests
+  │   ├── YegLens.ArchitectureTests/# Placeholder project (no tests; not a validation gate)
   │   ├── YegLens.DataQualityTests/ # Raw data ingestion sanity tests
   │   └── e2e/                    # Playwright end-to-end integration tests
   └── deployment/
@@ -164,10 +164,12 @@ dotnet run --project apps/apphost/YegLens.AppHost.csproj
 ## 🧪 Testing and Verification
 
 ### .NET Backend Tests
-Run unit, integration, architecture, and data quality tests:
+Run unit, integration, and data quality tests:
 ```bash
 dotnet test
 ```
+
+> The `tests/YegLens.ArchitectureTests` project currently contains no tests. Architecture validation is unavailable in this repository, and CI does not report an architecture check as passed.
 
 ### Front-End Compilation Check
 ```bash
@@ -190,7 +192,7 @@ export POSTGRES_PASSWORD=your_password
 
 ### CI, live-data checks and deployment
 
-- `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. It runs the .NET unit, architecture, data-quality and integration tests, the Angular production build, deterministic tests for the data checker, and the three Docker image builds.
+- `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. It runs the .NET unit, data-quality and integration tests, the Angular production build, deterministic tests for the data checker, and the three Docker image builds. Architecture validation is not included because the architecture test project has no tests.
 - `.github/workflows/live-data-contract.yml` runs weekly and on manual dispatch. It calls `scripts/check_socrata_metadata.py`, which checks dataset metadata availability and reports the current schemas. It exits non-zero for HTTP errors, timeouts, malformed JSON or missing metadata, but it does not compare columns or types against an importer contract.
 - The current deployment is the home-server Docker Compose stack (`docker-compose.prod.yml`). The Oracle Cloud deployment workflow (`.github/workflows/deploy-oracle.yml`) keeps its existing tag/manual triggers and is independent of pull-request CI.
 

@@ -35,9 +35,6 @@ jobs:
       - name: Unit Tests
         run: dotnet test tests/YegLens.UnitTests --configuration Release --no-build
 
-      - name: Architecture Tests
-        run: dotnet test tests/YegLens.ArchitectureTests --configuration Release --no-build
-
       - name: Data Quality Tests
         run: dotnet test tests/YegLens.DataQualityTests --configuration Release --no-build
 
