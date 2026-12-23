@@ -1,7 +1,9 @@
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using YegLens.Application.Interfaces;
 using YegLens.Domain.Entities;
@@ -194,6 +196,51 @@ public class DogBreedRelationalTests
         Assert.Contains("simulated mid-stream failure", failedSource.FailureMessage);
     }
 
+    [Fact]
+    public async Task ImportWorker_AutomaticImportsDisabled_SkipsStartupAndScheduledImports()
+    {
+        var connectionString = GetDisposableConnectionString();
+        var services = new ServiceCollection();
+        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
+        services.AddDbContext<YegLensDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite()));
+        using var provider = services.BuildServiceProvider();
+
+        using (var scope = provider.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<YegLensDbContext>();
+            await db.Database.EnsureDeletedAsync();
+            await db.Database.EnsureCreatedAsync();
+            db.DataSources.Add(CreateSource());
+            await db.SaveChangesAsync();
+        }
+
+        var orchestrator = new CountingOrchestrator();
+        var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+        dataSourceBuilder.UseNetTopologySuite();
+        await using var dataSource = dataSourceBuilder.Build();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Worker:AutomaticImportsEnabled"] = "false",
+            })
+            .Build();
+        var worker = new ImportWorker(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            dataSource,
+            orchestrator,
+            NullLogger<ImportWorker>.Instance,
+            configuration);
+
+        await worker.StartAsync(CancellationToken.None);
+        await Task.Delay(600);
+        await worker.StopAsync(CancellationToken.None);
+
+        Assert.Equal(0, orchestrator.RunImportCalls);
+        Assert.Equal(0, orchestrator.RunAllCalls);
+        Assert.Equal(0, orchestrator.RebuildCalls);
+    }
+
     private static string GetDisposableConnectionString()
     {
         var connectionString = Environment.GetEnvironmentVariable("YEG_RELATIONAL_TEST_DB");
@@ -278,6 +325,31 @@ public class DogBreedRelationalTests
 
         public Task<string> GetGeoJsonAsync(string datasetId, CancellationToken cancellationToken) =>
             Task.FromResult("""{"type":"FeatureCollection","features":[]}""");
+    }
+
+    private sealed class CountingOrchestrator : IImportOrchestrator
+    {
+        public int RunImportCalls { get; private set; }
+        public int RunAllCalls { get; private set; }
+        public int RebuildCalls { get; private set; }
+
+        public Task<bool> RunImportAsync(string datasetKey, CancellationToken ct)
+        {
+            RunImportCalls++;
+            return Task.FromResult(true);
+        }
+
+        public Task RunAllImportsAsync(CancellationToken ct)
+        {
+            RunAllCalls++;
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> RebuildAggregatesAsync(bool generateSummaries, CancellationToken ct)
+        {
+            RebuildCalls++;
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class NoopMessageBus : IMessageBus

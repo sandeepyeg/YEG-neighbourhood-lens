@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 using YegLens.Infrastructure.Data;
 using YegLens.Infrastructure.Importing;
@@ -12,6 +13,7 @@ public class ImportWorker : BackgroundService
     private readonly NpgsqlDataSource _dataSource;
     private readonly IImportOrchestrator _orchestrator;
     private readonly ILogger<ImportWorker> _logger;
+    private readonly bool _automaticImportsEnabled;
 
     private static readonly Dictionary<string, TimeSpan> DefaultSchedules = new()
     {
@@ -84,19 +86,33 @@ public class ImportWorker : BackgroundService
         IServiceScopeFactory scopeFactory,
         NpgsqlDataSource dataSource,
         IImportOrchestrator orchestrator,
-        ILogger<ImportWorker> logger)
+        ILogger<ImportWorker> logger,
+        IConfiguration configuration)
     {
         _scopeFactory = scopeFactory;
         _dataSource = dataSource;
         _orchestrator = orchestrator;
         _logger = logger;
+        // Default true keeps existing production behaviour. Setting
+        // Worker:AutomaticImportsEnabled=false pauses startup and scheduled imports
+        // while leaving targeted ImportDatasetRequested commands available.
+        _automaticImportsEnabled = configuration.GetValue<bool?>("Worker:AutomaticImportsEnabled") ?? true;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("Import worker starting");
+        _logger.LogInformation("Import worker starting (automaticImportsEnabled={AutomaticImportsEnabled})",
+            _automaticImportsEnabled);
 
         await WaitForSeededDatabaseAsync(stoppingToken);
+
+        if (!_automaticImportsEnabled)
+        {
+            _logger.LogInformation(
+                "Automatic startup/scheduled imports are disabled; only explicit import commands will run until restarted with Worker:AutomaticImportsEnabled=true");
+            await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
+            return;
+        }
 
         await RunStartupImportsAsync(stoppingToken);
 
