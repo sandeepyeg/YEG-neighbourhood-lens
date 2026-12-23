@@ -5,34 +5,22 @@ on:
     - cron: '0 8 * * 1' # Every Monday at 8am
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   check-schemas:
-    name: Check Socrata Schemas
+    name: Check Socrata Metadata
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check dataset metadata
-        run: |
-          DATASETS=("65fr-66s6" "gdd9-eqv9" "9nqb-w48x" "q7ua-agfg" "24uj-dj8v" "2ccn-pwtu" "k4tx-5k8p" "jn25-zspi" "bubb-yjc9" "996c-239n" "q7d6-ambg" "qi6a-xuwt")
-          for id in "${DATASETS[@]}"; do
-            echo "=== $id ==="
-            curl -s --max-time 30 "https://data.edmonton.ca/api/views/${id}" | python3 -c "
-import json, sys
-data = json.load(sys.stdin)
-if 'columns' in data:
-    cols = [(c['fieldName'], c['dataTypeName']) for c in data['columns']]
-    fingerprint = ','.join(f'{n}:{t}' for n, t in cols)
-    print(f'  Columns: {len(cols)}')
-    print(f'  Last updated: {data.get(\"rowsUpdatedAt\", \"unknown\")}')
-    print(f'  Schema: {fingerprint}')
-else:
-    print('  No columns found')
-" || echo "  FAILED"
-            echo
-          done
+      - name: Check dataset metadata availability and report schemas
+        run: python3 scripts/check_socrata_metadata.py --timeout 20
 
       - name: Note
         run: |
-          echo "This workflow only reports schema changes. It does not modify the codebase."
-          echo "If column names or types change, update the importers in src/YegLens.Infrastructure/Importing/"
+          echo "This workflow checks dataset metadata availability and reports current schemas."
+          echo "It does not compare columns or types against the importers and does not modify the codebase."
+          echo "If a check fails, inspect the dataset and importer requirements before changing code."

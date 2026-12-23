@@ -188,6 +188,12 @@ export POSTGRES_PASSWORD=your_password
 ./tests/verify_backup_restore.sh
 ```
 
+### CI, live-data checks and deployment
+
+- `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. It runs the .NET unit, architecture, data-quality and integration tests, the Angular production build, deterministic tests for the data checker, and the three Docker image builds.
+- `.github/workflows/live-data-contract.yml` runs weekly and on manual dispatch. It calls `scripts/check_socrata_metadata.py`, which checks dataset metadata availability and reports the current schemas. It exits non-zero for HTTP errors, timeouts, malformed JSON or missing metadata, but it does not compare columns or types against an importer contract.
+- The current deployment is the home-server Docker Compose stack (`docker-compose.prod.yml`). The Oracle Cloud deployment workflow (`.github/workflows/deploy-oracle.yml`) keeps its existing tag/manual triggers and is independent of pull-request CI.
+
 ---
 
 ## ⚖️ Ethical Design & Privacy Constraints
