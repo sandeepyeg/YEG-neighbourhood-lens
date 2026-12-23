@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using YegLens.Application.Interfaces;
+using YegLens.Application.Services;
 using YegLens.Contracts;
 using YegLens.Contracts.Neighbourhoods;
 using YegLens.Domain.Entities;
@@ -62,13 +63,17 @@ public class NeighbourhoodsController : ControllerBase
         if (string.IsNullOrWhiteSpace(q))
             return Ok(new SearchResult(new List<NeighbourhoodListItem>()));
 
+        var aliasTarget = NeighbourhoodSlugResolver.ResolveAlias(q);
+
         var (result, fromCache) = await _cache.GetOrCreateWithStatusAsync(
             CacheKeys.NeighbourhoodSearch(q),
             async ct =>
             {
                 var results = await _db.Neighbourhoods
                     .Where(n => n.IsResidential &&
-                        (EF.Functions.ILike(n.Name, $"{q}%") || EF.Functions.ILike(n.Name, $"%{q}%")))
+                        (EF.Functions.ILike(n.Name, $"{q}%") ||
+                         EF.Functions.ILike(n.Name, $"%{q}%") ||
+                         (aliasTarget != null && n.Slug == aliasTarget)))
                     .OrderBy(n => n.Name)
                     .Take(10)
                     .Select(n => new NeighbourhoodListItem(
@@ -96,9 +101,10 @@ public class NeighbourhoodsController : ControllerBase
     [HttpGet("{slug}")]
     public async Task<IActionResult> Detail(string slug)
     {
+        var canonicalSlug = NeighbourhoodSlugResolver.Resolve(slug);
         var (result, fromCache) = await _cache.GetOrCreateWithStatusAsync(
-            CacheKeys.NeighbourhoodDetail(slug),
-            ct => BuildDetailResponseAsync(slug, ct),
+            CacheKeys.NeighbourhoodDetail(canonicalSlug),
+            ct => BuildDetailResponseAsync(canonicalSlug, ct),
             TimeSpan.FromHours(4));
 
         if (result == null)
@@ -110,8 +116,7 @@ public class NeighbourhoodsController : ControllerBase
 
     private async Task<ApiResponse<NeighbourhoodDetail>?> BuildDetailResponseAsync(string slug, CancellationToken ct)
     {
-        var neighbourhood = await _db.Neighbourhoods
-            .FirstOrDefaultAsync(n => n.Slug == slug, ct);
+        var neighbourhood = await GetNeighbourhood(slug, ct);
 
         if (neighbourhood == null)
             return null;
@@ -200,8 +205,7 @@ public class NeighbourhoodsController : ControllerBase
     [HttpGet("{slug}/overview")]
     public async Task<IActionResult> Overview(string slug)
     {
-        var neighbourhood = await _db.Neighbourhoods
-            .FirstOrDefaultAsync(n => n.Slug == slug);
+        var neighbourhood = await GetNeighbourhood(slug);
 
         if (neighbourhood == null)
             return NotFound();
@@ -358,9 +362,10 @@ public class NeighbourhoodsController : ControllerBase
             await BuildMetadataFromDb()));
     }
 
-    private async Task<Neighbourhood?> GetNeighbourhood(string slug)
+    private async Task<Neighbourhood?> GetNeighbourhood(string slug, CancellationToken ct = default)
     {
-        return await _db.Neighbourhoods.FirstOrDefaultAsync(n => n.Slug == slug);
+        var resolvedSlug = NeighbourhoodSlugResolver.Resolve(slug);
+        return await _db.Neighbourhoods.FirstOrDefaultAsync(n => n.Slug == resolvedSlug, ct);
     }
 
     private static NeighbourhoodHousingDto MapHousing(List<PropertyAssessmentAggregate> list)

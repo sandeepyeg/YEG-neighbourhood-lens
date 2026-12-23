@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using YegLens.Application.Services;
 using YegLens.Contracts;
 using YegLens.Contracts.Comparison;
 using YegLens.Infrastructure.Persistence;
@@ -23,8 +24,16 @@ public class ComparisonController : ControllerBase
         if (request.NeighbourhoodSlugs.Count < 2 || request.NeighbourhoodSlugs.Count > 3)
             return BadRequest("Must compare 2 or 3 neighbourhoods");
 
+        var resolvedSlugs = request.NeighbourhoodSlugs
+            .Select(NeighbourhoodSlugResolver.Resolve)
+            .Distinct()
+            .ToList();
+
+        if (resolvedSlugs.Count < 2 || resolvedSlugs.Count > 3)
+            return BadRequest("Must compare 2 or 3 unique neighbourhoods");
+
         var neighbourhoods = await _db.Neighbourhoods
-            .Where(n => request.NeighbourhoodSlugs.Contains(n.Slug))
+            .Where(n => resolvedSlugs.Contains(n.Slug))
             .ToListAsync();
 
         var metricEntries = await _db.NeighbourhoodCurrentMetrics

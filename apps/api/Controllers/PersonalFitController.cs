@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using YegLens.Application.Services;
 using YegLens.Contracts.Neighbourhoods;
 using YegLens.Domain.Entities;
 using YegLens.Infrastructure.Persistence;
@@ -23,8 +24,9 @@ public class PersonalFitController : ControllerBase
         if (request.Priorities.Count == 0)
             return BadRequest("At least one priority is required");
 
+        var resolvedSlug = NeighbourhoodSlugResolver.Resolve(request.NeighbourhoodSlug);
         var neighbourhood = await _db.Neighbourhoods
-            .FirstOrDefaultAsync(n => n.Slug == request.NeighbourhoodSlug);
+            .FirstOrDefaultAsync(n => n.Slug == resolvedSlug);
         if (neighbourhood == null)
             return NotFound();
 

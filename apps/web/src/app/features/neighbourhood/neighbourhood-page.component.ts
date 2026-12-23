@@ -1,5 +1,5 @@
 import { Component, computed, signal, OnInit } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { MetricCardComponent } from '../../shared/components/metric-card/metric-card.component';
 import { SourceLinkComponent } from '../../shared/components/source-link/source-link.component';
@@ -1342,7 +1342,7 @@ export class NeighbourhoodPageComponent implements OnInit {
   overview = signal<NeighbourhoodOverview | null>(null);
   loadError = signal(false);
 
-  constructor(private route: ActivatedRoute, private api: ApiService) {}
+  constructor(private route: ActivatedRoute, private api: ApiService, private router: Router) {}
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -1354,6 +1354,9 @@ export class NeighbourhoodPageComponent implements OnInit {
           next: (data) => {
             this.overview.set(data);
             this.loadError.set(false);
+            if (data.neighbourhood.slug && data.neighbourhood.slug !== slug) {
+              this.router.navigate(['/neighbourhood', data.neighbourhood.slug], { replaceUrl: true });
+            }
           },
           error: () => {
             this.overview.set(null);

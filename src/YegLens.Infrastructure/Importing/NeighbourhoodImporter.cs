@@ -1,9 +1,9 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NetTopologySuite.IO;
 using YegLens.Application.Interfaces;
+using YegLens.Application.Services;
 using YegLens.Domain.Entities;
 using YegLens.Infrastructure.Persistence;
 
@@ -53,7 +53,7 @@ public class NeighbourhoodImporter : BaseImporter
                 {
                     var name = record.GetProperty("name").GetString()!;
                     var cityId = record.GetProperty("neighbourhood_number").GetString()!;
-                    var slug = GenerateSlug(name);
+                    var slug = NeighbourhoodSlugResolver.GenerateSlug(name);
                     var descriptiveName = TryGetString(record, "descriptive_name");
                     var description = TryGetString(record, "description");
                     var ward = TryGetString(record, "civic_ward_name");
@@ -101,16 +101,6 @@ public class NeighbourhoodImporter : BaseImporter
         }
 
         return (fetched, inserted, updated, rejected);
-    }
-
-    private static string GenerateSlug(string name)
-    {
-        var slug = name.ToLowerInvariant();
-        slug = Regex.Replace(slug, @"[^a-z0-9\s-]", "");
-        slug = Regex.Replace(slug, @"\s+", "-");
-        slug = Regex.Replace(slug, @"-+", "-");
-        slug = slug.Trim('-');
-        return slug;
     }
 
     private static string? TryGetString(JsonElement element, string property)

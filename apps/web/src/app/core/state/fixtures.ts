@@ -123,7 +123,7 @@ export const neighbourhoodFixtures: Neighbourhood[] = [
   {
     id: 'n4',
     cityId: '7700',
-    slug: 'oliver',
+    slug: 'wihkwentowin',
     name: 'Wîhkwêntôwin',
     ward: 'O-day\'min',
     neighbourhoodType: 'Residential',
@@ -201,7 +201,7 @@ export const housingFixtures: Record<string, HousingMetrics> = {
       { year: 2026, medianValue: 412000 },
     ],
   },
-  oliver: {
+  wihkwentowin: {
     medianAssessedValue: 198000,
     lowerQuartileValue: 162000,
     upperQuartileValue: 285000,
@@ -276,7 +276,7 @@ export const amenitiesFixtures: Record<string, AmenityCounts> = {
     transitStopsPerSqKm: 48.2,
     nearestLibraryKm: 0.3,
   },
-  oliver: {
+  wihkwentowin: {
     parks: 10,
     playgrounds: 7,
     accessiblePlaygrounds: 3,
@@ -339,7 +339,7 @@ export const developmentFixtures: Record<string, DevelopmentMetrics> = {
     trend: 'stable',
     topCategories: ['Residential Alteration', 'Residential New', 'Demolition'],
   },
-  oliver: {
+  wihkwentowin: {
     buildingPermits12Months: 65,
     buildingPermits24Months: 148,
     developmentPermits12Months: 42,
@@ -420,7 +420,7 @@ export const disruptionsFixtures: Record<string, TrafficDisruption[]> = {
       lng: -113.523,
     },
   ],
-  oliver: [
+  wihkwentowin: [
     {
       id: 'd5',
       type: 'Road Closure',
@@ -541,7 +541,7 @@ export const serviceRequestFixtures: Record<string, ServiceRequestTrend[]> = {
       trend12Months: [],
     },
   ],
-  oliver: [
+  wihkwentowin: [
     {
       category: 'Waste Management',
       requestCount: 124,
@@ -676,7 +676,7 @@ export const summaryFixtures: Record<string, NeighbourhoodSummary> = {
     dataLimitations:
       'Service request volume may reflect higher population density and student rental turnover, not service quality. Older properties may have assessment values that differ significantly from market prices.',
   },
-  oliver: {
+  wihkwentowin: {
     overview:
       'Wîhkwêntôwin is Edmonton\'s densest neighbourhood with unbeatable transit, diverse housing, and proximity to downtown, the river valley, and major amenities.',
     strengths: [
@@ -793,7 +793,7 @@ export const percentilesFixtures: Record<string, Record<string, number>> = {
     lowDisruption: 0.78,
     assessmentRange: 0.52,
   },
-  oliver: {
+  wihkwentowin: {
     parks: 0.78,
     playgrounds: 0.52,
     accessiblePlaygrounds: 0.68,
@@ -851,7 +851,7 @@ export function getAllNeighbourhoodOverviews(): NeighbourhoodOverview[] {
 export function getFeaturedComparisons(): { slug1: string; slug2: string; label: string }[] {
   return [
     { slug1: 'summerside', slug2: 'windermere', label: 'Summerside vs Windermere' },
-    { slug1: 'oliver', slug2: 'garneau', label: 'Wîhkwêntôwin vs Garneau' },
+    { slug1: 'wihkwentowin', slug2: 'garneau', label: 'Wîhkwêntôwin vs Garneau' },
     { slug1: 'laurel', slug2: 'summerside', label: 'Laurel vs Summerside' },
   ];
 }
