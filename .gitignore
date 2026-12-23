@@ -43,3 +43,7 @@ docker-compose.override.yml
 *.pem
 *.key
 *.crt
+
+# Python bytecode from scripts/
+__pycache__/
+*.pyc

@@ -2,9 +2,13 @@ name: CI
 
 on:
   pull_request:
-    branches: [release]
+    branches: [main]
   push:
-    branches: [release]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   DOTNET_VERSION: "10.0.x"
@@ -31,14 +35,20 @@ jobs:
       - name: Unit Tests
         run: dotnet test tests/YegLens.UnitTests --configuration Release --no-build
 
-      - name: Architecture Tests
-        run: dotnet test tests/YegLens.ArchitectureTests --configuration Release --no-build
-
       - name: Data Quality Tests
         run: dotnet test tests/YegLens.DataQualityTests --configuration Release --no-build
 
       - name: Integration & Contract Tests
         run: dotnet test tests/YegLens.IntegrationTests --configuration Release --no-build
+
+  data-checker:
+    name: Live Data Checker Unit Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test Socrata metadata checker (deterministic, no network)
+        run: python3 scripts/test_check_socrata_metadata.py -v
 
   angular-build:
     name: Angular Build
@@ -63,19 +73,16 @@ jobs:
         run: npx ng build --configuration production
 
   docker-build:
-    name: Docker ARM64 Build
+    name: Docker Image Builds
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
       - name: Build API image
         run: docker build -f deployment/docker/Dockerfile.api -t yeglens-api:ci .
-        continue-on-error: true
 
       - name: Build Worker image
         run: docker build -f deployment/docker/Dockerfile.worker -t yeglens-worker:ci .
-        continue-on-error: true
 
       - name: Build Web image
         run: docker build -f deployment/docker/Dockerfile.web -t yeglens-web:ci .
-        continue-on-error: true

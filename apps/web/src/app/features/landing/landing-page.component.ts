@@ -1578,7 +1578,7 @@ export class LandingPageComponent {
       summerside: '🌊',
       windermere: '🌳',
       garneau: '🎓',
-      oliver: '🏙️',
+      wihkwentowin: '🏙️',
       laurel: '🏡'
     };
     return emojis[slug] ?? '📍';
