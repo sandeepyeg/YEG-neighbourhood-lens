@@ -18,6 +18,20 @@ jobs:
   dotnet-build:
     name: .NET Build & Test
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: yeg_test
+          POSTGRES_PASSWORD: yeg_relational_test_password
+          POSTGRES_DB: yeg_relational_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U yeg_test -d yeg_relational_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +53,8 @@ jobs:
         run: dotnet test tests/YegLens.DataQualityTests --configuration Release --no-build
 
       - name: Integration & Contract Tests
+        env:
+          YEG_RELATIONAL_TEST_DB: Host=127.0.0.1;Port=5432;Database=yeg_relational_test;Username=yeg_test;Password=yeg_relational_test_password
         run: dotnet test tests/YegLens.IntegrationTests --configuration Release --no-build
 
   data-checker:
@@ -49,6 +65,9 @@ jobs:
 
       - name: Test Socrata metadata checker (deterministic, no network)
         run: python3 scripts/test_check_socrata_metadata.py -v
+
+      - name: Test dog-breed contract checker (deterministic, no network)
+        run: python3 scripts/test_check_dog_breed_contract.py -v
 
   angular-build:
     name: Angular Build

@@ -33,6 +33,7 @@ DEFAULT_DATASETS: tuple[str, ...] = (
     "996c-239n",
     "q7d6-ambg",
     "qi6a-xuwt",
+    "b7xu-k2x2",
 )
 DEFAULT_TIMEOUT_SECONDS = 20.0
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
@@ -162,7 +163,7 @@ def main(argv: Sequence[str] | None = None, fetch: Fetch | None = None) -> int:
         nargs="+",
         default=list(DEFAULT_DATASETS),
         metavar="DATASET_ID",
-        help="Socrata dataset ids to check (default: the 12 configured datasets)",
+        help="Socrata dataset ids to check (default: the 13 configured datasets)",
     )
     args = parser.parse_args(argv)
     if args.timeout <= 0:
