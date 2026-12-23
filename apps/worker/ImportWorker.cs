@@ -94,8 +94,10 @@ public class ImportWorker : BackgroundService
         _orchestrator = orchestrator;
         _logger = logger;
         // Default true keeps existing production behaviour. Setting
-        // Worker:AutomaticImportsEnabled=false pauses startup and scheduled imports
-        // while leaving targeted ImportDatasetRequested commands available.
+        // Worker:AutomaticImportsEnabled=false pauses only automatic startup and
+        // scheduled imports. ImportCommandConsumer remains active and still accepts
+        // any queued/requested ImportDatasetRequested, ImportAllDatasetsRequested or
+        // AggregationRebuildRequested command.
         _automaticImportsEnabled = configuration.GetValue<bool?>("Worker:AutomaticImportsEnabled") ?? true;
     }
 
@@ -109,7 +111,10 @@ public class ImportWorker : BackgroundService
         if (!_automaticImportsEnabled)
         {
             _logger.LogInformation(
-                "Automatic startup/scheduled imports are disabled; only explicit import commands will run until restarted with Worker:AutomaticImportsEnabled=true");
+                "Automatic startup/scheduled imports are paused (Worker:AutomaticImportsEnabled=false). " +
+                "The command consumer remains active and will still process queued or requested " +
+                "ImportDatasetRequested, ImportAllDatasetsRequested or AggregationRebuildRequested messages; " +
+                "inspect yeglens.import.commands and coordinate before triggering an import.");
             await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
             return;
         }
