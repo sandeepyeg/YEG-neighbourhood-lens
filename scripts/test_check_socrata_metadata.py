@@ -165,8 +165,9 @@ class MainBehaviourTests(unittest.TestCase):
         self.assertIn("  - bad-json: malformed JSON", text)
 
     def test_default_dataset_list_matches_configured_datasets(self) -> None:
-        self.assertEqual(len(checker.DEFAULT_DATASETS), 12)
-        self.assertEqual(len(set(checker.DEFAULT_DATASETS)), 12)
+        self.assertEqual(len(checker.DEFAULT_DATASETS), 13)
+        self.assertEqual(len(set(checker.DEFAULT_DATASETS)), 13)
+        self.assertIn("b7xu-k2x2", checker.DEFAULT_DATASETS)
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\apps\api\YegLens.Api.csproj" />
+    <ProjectReference Include="..\..\apps\worker\YegLens.Worker.csproj" />
   </ItemGroup>
 
 </Project>

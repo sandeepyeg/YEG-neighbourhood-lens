@@ -19,8 +19,12 @@ jobs:
       - name: Check dataset metadata availability and report schemas
         run: python3 scripts/check_socrata_metadata.py --timeout 20
 
+      - name: Check dog-breed dataset contract (columns, types and sample counts)
+        run: python3 scripts/check_dog_breed_contract.py --timeout 20
+
       - name: Note
         run: |
           echo "This workflow checks dataset metadata availability and reports current schemas."
-          echo "It does not compare columns or types against the importers and does not modify the codebase."
+          echo "The dog-breed step additionally verifies the columns/types and sample integral counts used by DogBreedImporter."
+          echo "Other columns and types are not compared against their importers, and the workflow does not modify the codebase."
           echo "If a check fails, inspect the dataset and importer requirements before changing code."

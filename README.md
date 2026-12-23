@@ -164,8 +164,13 @@ dotnet run --project apps/apphost/YegLens.AppHost.csproj
 ## 🧪 Testing and Verification
 
 ### .NET Backend Tests
-Run unit, integration, and data quality tests:
+The integration suite includes relational dog-breed rollback tests that require a disposable PostGIS 16 PostgreSQL database named exactly `yeg_relational_test` (the tests refuse any other database name). Start one with Docker, set `YEG_RELATIONAL_TEST_DB`, then run unit, integration, and data quality tests:
 ```bash
+docker run --rm -d --name yeg-relational-test \
+  -e POSTGRES_USER=yeg_test -e POSTGRES_PASSWORD=yeg_test_password -e POSTGRES_DB=yeg_relational_test \
+  -p 55432:5432 postgis/postgis:16-3.4
+# PowerShell: $env:YEG_RELATIONAL_TEST_DB = "Host=127.0.0.1;Port=55432;Database=yeg_relational_test;Username=yeg_test;Password=yeg_test_password"
+export YEG_RELATIONAL_TEST_DB="Host=127.0.0.1;Port=55432;Database=yeg_relational_test;Username=yeg_test;Password=yeg_test_password"
 dotnet test
 ```
 
@@ -192,8 +197,8 @@ export POSTGRES_PASSWORD=your_password
 
 ### CI, live-data checks and deployment
 
-- `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. It runs the .NET unit, data-quality and integration tests, the Angular production build, deterministic tests for the data checker, and the three Docker image builds. Architecture validation is not included because the architecture test project has no tests.
-- `.github/workflows/live-data-contract.yml` runs weekly and on manual dispatch. It calls `scripts/check_socrata_metadata.py`, which checks dataset metadata availability and reports the current schemas. It exits non-zero for HTTP errors, timeouts, malformed JSON or missing metadata, but it does not compare columns or types against an importer contract.
+- `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. It runs the .NET unit, data-quality and integration tests (with a disposable PostGIS service for the relational rollback tests), the Angular production build, deterministic tests for the metadata and dog-breed contract checkers, and the three Docker image builds. Architecture validation is not included because the architecture test project has no tests.
+- `.github/workflows/live-data-contract.yml` runs weekly and on manual dispatch. It calls `scripts/check_socrata_metadata.py`, which checks dataset metadata availability and reports the current schemas for 13 datasets; it exits non-zero for HTTP errors, timeouts, malformed JSON or missing metadata, but it does not compare columns or types against an importer contract. A separate focused step runs `scripts/check_dog_breed_contract.py`, which verifies the `breed`/`count_o_objectid` columns and types and that sample dog-breed counts parse as non-negative integers. Other importers do not yet have schema-drift contract checks.
 - The current deployment is the home-server Docker Compose stack (`docker-compose.prod.yml`). The Oracle Cloud deployment workflow (`.github/workflows/deploy-oracle.yml`) keeps its existing tag/manual triggers and is independent of pull-request CI.
 
 ---

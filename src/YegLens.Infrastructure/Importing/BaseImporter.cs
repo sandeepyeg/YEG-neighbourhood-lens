@@ -45,10 +45,10 @@ public abstract class BaseImporter
                     $"{DatasetKey} import returned no source rows; keeping existing data");
             }
 
-            if (RequiresUsableRecords && inserted + updated == 0 && fetched + rejected > 0)
+            if (RequiresUsableRecords && inserted + updated == 0 && fetched > 0)
             {
                 throw new InvalidOperationException(
-                    $"{DatasetKey} import did not produce any usable records from {fetched + rejected} fetched rows");
+                    $"{DatasetKey} import did not produce any usable records from {fetched} fetched rows ({rejected} rejected)");
             }
 
             var sourceModified = TimestampParser.ParseUnixTimestamp(metadata.RowsUpdatedAt, DatasetKey, Logger);
